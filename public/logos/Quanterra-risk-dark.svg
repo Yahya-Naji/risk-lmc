@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 97.0 48.0" width="970" height="480">
+  <defs>
+    <!-- Box gradient 135deg -->
+    <linearGradient id="griskD" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34C8C3"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <!-- Glass overlay -->
+    <linearGradient id="griskDglass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.18"/>
+      <stop offset="50%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- Text gradient horizontal -->
+    <linearGradient id="triskD" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34C8C3"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <clipPath id="griskDclip">
+      <rect x="4" y="4" width="40" height="40" rx="10"/>
+    </clipPath>
+  </defs>
+
+  <!-- Q Box -->
+  <rect x="4" y="4" width="40" height="40" rx="10" fill="url(#griskD)"/>
+  <rect x="4" y="4" width="40" height="40" rx="10" fill="url(#griskDglass)" clip-path="url(#griskDclip)"/>
+
+  <!-- Q Letter -->
+  <text x="24.0" y="24.0" text-anchor="middle" dominant-baseline="central"
+    font-family="'Plus Jakarta Sans','Inter','Helvetica Neue',sans-serif" font-weight="800"
+    font-size="17" fill="#ffffff" letter-spacing="0">Q</text>
+
+  <!-- Product Name -->
+  <text x="54" y="24.0" text-anchor="start" dominant-baseline="central"
+    font-family="'Plus Jakarta Sans','Inter','Helvetica Neue',sans-serif" font-weight="800"
+    font-size="11" fill="url(#triskD)" letter-spacing="1.1">RISK</text>
+</svg>

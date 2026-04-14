@@ -1,0 +1,413 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+enum Role {
+  BUSINESS_OWNER
+  RISK_MANAGER
+  CHIEF_RISK_MANAGER
+  EXECUTIVE
+  ADMIN
+}
+
+model User {
+  id         String   @id @default(cuid())
+  name       String
+  email      String   @unique
+  role       Role
+  department String
+  company    String   @default("Bloom Holding")
+  group      String   @default("National Holding Group")
+  avatar     String?
+  createdAt  DateTime @default(now())
+
+  // Core relations
+  reportedRisks  Risk[]        @relation("ReportedBy")
+  assignedRisks  Risk[]        @relation("AssignedTo")
+  tasks          Task[]        @relation("TaskAssignee")
+  comments       Comment[]
+  chatSessions   ChatSession[]
+
+  // Module A: Approval Monitoring
+  createdVendors   Vendor[]          @relation("VendorCreator")
+  postedInvoices   InvoiceRecord[]   @relation("InvoicePoster")
+  approvedPayments PaymentRecord[]   @relation("PaymentApprover")
+  assignedAlerts   MonitoringAlert[] @relation("AlertAssignee")
+  reviewedAlerts   MonitoringAlert[] @relation("AlertReviewer")
+
+  // Module B: Calibration
+  responsibleEquipment  Equipment[]         @relation("EquipmentResponsible")
+  createdCalibrations   CalibrationRecord[] @relation("CalibrationCreator")
+  calibrationAlerts     CalibrationAlert[]  @relation("CalibrationAlertAssignee")
+
+  @@map("users")
+}
+
+// ─── Risks ───────────────────────────────────────────────────────────────────
+enum RiskStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  VALIDATED
+  ACCEPTED
+  REJECTED
+  MITIGATED
+}
+
+enum RiskCategory {
+  OPERATIONAL
+  COMPLIANCE
+  FINANCIAL
+  STRATEGIC
+  HR_TALENT
+  IT_CYBER
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Risk {
+  id             String       @id @default(cuid())
+  riskId         String       @unique // e.g. "RSK-046", "BH-IT-1"
+  title          String
+  description    String
+  category       RiskCategory
+  subcategoryL2  String?      // e.g. "Information Technology"
+  subcategoryL3  String?      // e.g. "Governance"
+  department     String
+  process        String?      // e.g. "IT Governance"
+
+  // Ratings
+  likelihood     Int          @default(0) // 1-5
+  impact         Int          @default(0) // 1-5
+  inherentScore  Int          @default(0) // likelihood * impact
+  riskLevel      RiskLevel    @default(MEDIUM)
+
+  // AI fields
+  aiSuggested    Boolean      @default(false)
+  aiLikelihood   Int?         // AI-suggested likelihood
+  aiImpact       Int?         // AI-suggested impact
+
+  // Fraud
+  fraudRisk      Boolean      @default(false)
+  fraudCategory1 String?
+  fraudCategory2 String?
+  fraudDescription String?
+
+  // Strategic
+  strategicObjective String?
+  strategicRelevance Int?     // rating
+  grossScore     Int?         // inherentScore * strategicRelevance
+
+  // Ownership
+  reportedById   String?
+  reportedBy     User?        @relation("ReportedBy", fields: [reportedById], references: [id])
+  assignedToId   String?
+  assignedTo     User?        @relation("AssignedTo", fields: [assignedToId], references: [id])
+  riskOwner      String?      // free text for imported data
+
+  notes          String?
+  status         RiskStatus   @default(DRAFT)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // Relations
+  controls       Control[]
+  tasks          Task[]
+
+  @@map("risks")
+}
+
+// ─── Controls ────────────────────────────────────────────────────────────────
+enum ControlType {
+  PREVENTIVE
+  DETECTIVE
+  CORRECTIVE
+}
+
+model Control {
+  id                  String      @id @default(cuid())
+  controlId           String      @unique // e.g. "CTL-001"
+  description         String
+  type                ControlType
+  designRating        Int?        // 1-5
+  effectivenessRating Int?        // 1-5
+  totalRating         Int?        // design * effectiveness
+  adequacy            String?     // "Adequate", "Needs Improvement", "Inadequate"
+
+  riskId              String
+  risk                Risk        @relation(fields: [riskId], references: [id], onDelete: Cascade)
+
+  createdAt           DateTime    @default(now())
+
+  // Relations
+  tasks               Task[]
+
+  @@map("controls")
+}
+
+// ─── Tasks ───────────────────────────────────────────────────────────────────
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  CHANGES_REQUESTED
+  SUBMITTED
+  COMPLETED
+  OVERDUE
+}
+
+model Task {
+  id            String     @id @default(cuid())
+  taskId        String     @unique // e.g. "TSK-001"
+  title         String
+  description   String?
+
+  status        TaskStatus @default(PENDING)
+  dueDate       DateTime?
+  isOverdue     Boolean    @default(false)
+
+  // Relations
+  riskId        String
+  risk          Risk       @relation(fields: [riskId], references: [id], onDelete: Cascade)
+  controlId     String?
+  control       Control?   @relation(fields: [controlId], references: [id])
+  assignedToId  String?
+  assignedTo    User?      @relation("TaskAssignee", fields: [assignedToId], references: [id])
+
+  // Evidence
+  evidenceCount Int        @default(0)
+
+  // Assessment
+  effectiveness String?
+  gaps          String?
+  recommendations String?
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relations
+  comments      Comment[]
+  evidence      Evidence[]
+
+  @@map("tasks")
+}
+
+// ─── Evidence ────────────────────────────────────────────────────────────────
+model Evidence {
+  id        String   @id @default(cuid())
+  fileName  String
+  fileSize  String?
+  fileType  String?
+  url       String?
+  data      String?
+
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@map("evidence")
+}
+
+// ─── Comments ────────────────────────────────────────────────────────────────
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@map("comments")
+}
+
+// ─── Module A: Approval Monitoring ───────────────────────────────────────────
+model Vendor {
+  id          String          @id @default(cuid())
+  vendorCode  String          @unique
+  name        String
+  category    String?
+  status      String          @default("ACTIVE") // ACTIVE | INACTIVE | FLAGGED
+  createdById String
+  createdBy   User            @relation("VendorCreator", fields: [createdById], references: [id])
+  createdAt   DateTime        @default(now())
+  invoices    InvoiceRecord[]
+
+  @@map("vendors")
+}
+
+model InvoiceRecord {
+  id            String          @id @default(cuid())
+  invoiceNumber String          @unique
+  amount        Float
+  currency      String          @default("AED")
+  status        String          @default("POSTED") // POSTED | PAID | CANCELLED
+  vendorId      String
+  vendor        Vendor          @relation(fields: [vendorId], references: [id])
+  postedById    String
+  postedBy      User            @relation("InvoicePoster", fields: [postedById], references: [id])
+  postedAt      DateTime        @default(now())
+  payments      PaymentRecord[]
+
+  @@map("invoice_records")
+}
+
+model PaymentRecord {
+  id            String        @id @default(cuid())
+  paymentNumber String        @unique
+  amount        Float
+  currency      String        @default("AED")
+  status        String        @default("APPROVED") // APPROVED | PENDING | CANCELLED
+  invoiceId     String
+  invoice       InvoiceRecord @relation(fields: [invoiceId], references: [id])
+  approvedById  String
+  approvedBy    User          @relation("PaymentApprover", fields: [approvedById], references: [id])
+  approvedAt    DateTime      @default(now())
+
+  @@map("payment_records")
+}
+
+enum AlertSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AlertStatus {
+  OPEN
+  UNDER_REVIEW
+  CONFIRMED
+  DISMISSED
+  RESOLVED
+}
+
+model MonitoringAlert {
+  id           String        @id @default(cuid())
+  alertId      String        @unique // "MON-001"
+  type         String        // "SOD_VIOLATION"
+  title        String
+  description  String
+  severity     AlertSeverity
+  status       AlertStatus   @default(OPEN)
+  entityType   String        // "PAYMENT"
+  entityRef    String        // payment record id
+  metadata     Json          @default("{}")
+  reviewNotes  String?
+  assignedToId String?
+  assignedTo   User?         @relation("AlertAssignee", fields: [assignedToId], references: [id])
+  reviewedById String?
+  reviewedBy   User?         @relation("AlertReviewer", fields: [reviewedById], references: [id])
+  createdAt    DateTime      @default(now())
+  reviewedAt   DateTime?
+
+  @@map("monitoring_alerts")
+}
+
+// ─── Module B: Calibration ────────────────────────────────────────────────────
+enum CalibrationResult {
+  PASS
+  FAIL
+  PENDING
+}
+
+enum CalibrationAlertType {
+  UPCOMING_DUE
+  OVERDUE
+  CERTIFICATE_MISSING
+  FREQUENCY_CHANGED
+}
+
+model Equipment {
+  id                       String              @id @default(cuid())
+  equipmentCode            String              @unique // "EQP-001"
+  name                     String
+  location                 String
+  department               String
+  category                 String
+  manufacturer             String?
+  model                    String?
+  serialNumber             String?
+  isActive                 Boolean             @default(true)
+  calibrationRequired      Boolean             @default(true)
+  calibrationFrequencyDays Int                 // 30 | 90 | 180 | 365
+  oemStandard              String?
+  lastCalibrationDate      DateTime?
+  nextCalibrationDueDate   DateTime?
+  responsibleUserId        String?
+  responsibleUser          User?               @relation("EquipmentResponsible", fields: [responsibleUserId], references: [id])
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+  calibrationRecords       CalibrationRecord[]
+  calibrationAlerts        CalibrationAlert[]
+
+  @@map("equipment")
+}
+
+model CalibrationRecord {
+  id                String            @id @default(cuid())
+  recordId          String            @unique // "CAL-001"
+  equipmentId       String
+  equipment         Equipment         @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  calibrationDate   DateTime
+  dueDate           DateTime
+  performedBy       String
+  certificateNumber String?
+  result            CalibrationResult @default(PENDING)
+  remarks           String?
+  evidenceFile      String?           // base64 encoded certificate
+  evidenceFileName  String?
+  createdById       String
+  createdBy         User              @relation("CalibrationCreator", fields: [createdById], references: [id])
+  createdAt         DateTime          @default(now())
+
+  @@map("calibration_records")
+}
+
+model CalibrationAlert {
+  id           String               @id @default(cuid())
+  alertId      String               @unique // "CALRT-001"
+  equipmentId  String
+  equipment    Equipment            @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  alertType    CalibrationAlertType
+  severity     AlertSeverity
+  status       AlertStatus          @default(OPEN)
+  message      String
+  daysOverdue  Int?
+  assignedToId String?
+  assignedTo   User?                @relation("CalibrationAlertAssignee", fields: [assignedToId], references: [id])
+  resolvedAt   DateTime?
+  createdAt    DateTime             @default(now())
+
+  @@map("calibration_alerts")
+}
+
+// ─── Chat Sessions (AI Risk Copilot) ─────────────────────────────────────────
+model ChatSession {
+  id         String   @id @default(cuid())
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+
+  messages   Json     @default("[]")   // array of {role, content, timestamp}
+  draftRisks Json     @default("[]")   // AI-proposed risks before submission
+  step       Int      @default(1)      // 1=Identify, 2=Review, 3=Submit
+
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("chat_sessions")
+}

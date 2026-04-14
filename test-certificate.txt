@@ -1,0 +1,45 @@
+================================================================================
+         CALIBRATION CERTIFICATE
+================================================================================
+
+Certificate Number : CERT-2024-BH-001
+Issue Date         : 13 April 2026
+Expiry Date        : 13 April 2027
+
+--------------------------------------------------------------------------------
+EQUIPMENT DETAILS
+--------------------------------------------------------------------------------
+Equipment Name     : Pressure Gauge PG-01
+Equipment Code     : EQP-001
+Serial Number      : SN-PG-2019-00441
+Manufacturer       : WIKA Instrument Corporation
+Model              : 232.50
+Location           : Plant Room B, Floor 2
+Department         : Operations
+
+--------------------------------------------------------------------------------
+CALIBRATION DETAILS
+--------------------------------------------------------------------------------
+Calibration Date   : 13 April 2026
+Performed By       : Al Ghaith Technical Services LLC
+Certificate Ref    : CERT-2024-BH-001
+Standard Used      : ISO 9001:2015 / OIML R 109
+Method             : Direct comparison against reference standard
+Reference Standard : WIKA CPH6200, Traceable to NIST
+
+RESULTS
+  Pre-Calibration Reading  : 4.87 bar (Deviation: +0.03 bar)
+  Post-Calibration Reading : 5.00 bar (Deviation: 0.00 bar)
+  Tolerance                : ± 0.05 bar
+  Result                   : PASS ✓
+
+--------------------------------------------------------------------------------
+NEXT CALIBRATION DUE : 13 April 2027
+--------------------------------------------------------------------------------
+
+Authorized Signatory: ________________   Stamp: [AL GHAITH TECHNICAL SERVICES]
+Technician Name     : Mohammad Al Hamdan
+Technician ID       : AGT-ENG-044
+
+This certificate is issued in accordance with ISO/IEC 17025:2017 requirements.
+================================================================================
