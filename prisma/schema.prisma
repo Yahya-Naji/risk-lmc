@@ -40,6 +40,7 @@ model User {
   approvedPayments PaymentRecord[]   @relation("PaymentApprover")
   assignedAlerts   MonitoringAlert[] @relation("AlertAssignee")
   reviewedAlerts   MonitoringAlert[] @relation("AlertReviewer")
+  vendorChangeLogs VendorChangeLog[] @relation("VendorChangelog")
 
   // Module B: Calibration
   responsibleEquipment  Equipment[]         @relation("EquipmentResponsible")
@@ -236,17 +237,44 @@ model Comment {
 
 // ─── Module A: Approval Monitoring ───────────────────────────────────────────
 model Vendor {
-  id          String          @id @default(cuid())
-  vendorCode  String          @unique
-  name        String
-  category    String?
-  status      String          @default("ACTIVE") // ACTIVE | INACTIVE | FLAGGED
-  createdById String
-  createdBy   User            @relation("VendorCreator", fields: [createdById], references: [id])
-  createdAt   DateTime        @default(now())
-  invoices    InvoiceRecord[]
+  id                String            @id @default(cuid())
+  vendorCode        String            @unique
+  name              String
+  legalName         String?
+  category          String?
+  bankAccountNumber String?
+  iban              String?
+  swiftCode         String?
+  taxNumber         String?
+  addressLine       String?
+  city              String?
+  country           String?
+  email             String?
+  phone             String?
+  status            String            @default("ACTIVE") // ACTIVE | INACTIVE | FLAGGED
+  createdById       String
+  createdBy         User              @relation("VendorCreator", fields: [createdById], references: [id])
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @default(now()) @updatedAt
+  invoices          InvoiceRecord[]
+  changeLogs        VendorChangeLog[]
+  vendorAlerts      MonitoringAlert[] @relation("VendorAlert")
 
   @@map("vendors")
+}
+
+model VendorChangeLog {
+  id          String   @id @default(cuid())
+  vendorId    String
+  vendor      Vendor   @relation(fields: [vendorId], references: [id])
+  changedById String
+  changedBy   User     @relation("VendorChangelog", fields: [changedById], references: [id])
+  changedAt   DateTime @default(now())
+  fieldName   String
+  oldValue    String?
+  newValue    String?
+
+  @@map("vendor_change_logs")
 }
 
 model InvoiceRecord {
@@ -312,7 +340,13 @@ model MonitoringAlert {
   reviewedById String?
   reviewedBy   User?         @relation("AlertReviewer", fields: [reviewedById], references: [id])
   createdAt    DateTime      @default(now())
-  reviewedAt   DateTime?
+  reviewedAt       DateTime?
+  vendorId         String?
+  vendor           Vendor?   @relation("VendorAlert", fields: [vendorId], references: [id])
+  linkedVendorId   String?
+  linkedUserId     String?
+  riskId           String?
+  convertedToRisk  Boolean   @default(false)
 
   @@map("monitoring_alerts")
 }

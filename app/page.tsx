@@ -14,10 +14,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 /* ─── Hero Images ─── */
 
 const heroImages = [
-  'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1920&q=80',
-  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1920&q=80',
-  'https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=1920&q=80',
-  'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1920&q=80',
+  '/photos_front_page/lenny-kuhne-jHZ70nRk7Ns-unsplash.jpg',
+  '/photos_front_page/chad-kirchoff-xe-e69j6-Ds-unsplash.jpg',
+  '/photos_front_page/simon-kadula-8gr6bObQLOI-unsplash.jpg',
+  '/photos_front_page/carlos-aranda-Spq4fuFM4Kw-unsplash.jpg',
 ]
 
 const stats = [
@@ -98,12 +98,12 @@ function CopilotMockup() {
   return (
     <div className="glass-card p-6 md:p-8 w-full max-w-[500px] animate-float">
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#4ab0de] to-[#8b5cf6] flex items-center justify-center">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0C8C87] to-[#4338CA] flex items-center justify-center">
           <Sparkles size={18} color="#fff" />
         </div>
         <div>
-          <span className="text-sm font-semibold text-white block">AI Risk Copilot</span>
-          <span className="text-[11px] text-[#6a6a8a]">Natural Language Processing</span>
+          <span className="text-sm font-semibold mock-text-primary block">AI Risk Copilot</span>
+          <span className="text-[11px] text-[#8892A8]">Natural Language Processing</span>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
           <div className="w-2 h-2 rounded-full bg-[#10b981] pulse-dot" />
@@ -112,14 +112,14 @@ function CopilotMockup() {
       </div>
       <div className="space-y-3 mb-5">
         <div className="flex justify-end">
-          <div className="bg-[#2a2a5a] rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[340px]">
-            <p className="text-[13px] text-[#e0e0f0] leading-relaxed">&quot;We have concerns about unauthorised access to financial data&quot;</p>
+          <div className="mock-bubble rounded-2xl rounded-br-sm px-4 py-2.5 max-w-[340px]">
+            <p className="text-[13px] mock-text-primary leading-relaxed">&quot;We have concerns about unauthorised access to financial data&quot;</p>
           </div>
         </div>
         <div className="flex justify-start">
-          <div className="bg-gradient-to-br from-[rgba(74,176,222,0.12)] to-[rgba(139,92,246,0.12)] border border-[rgba(74,176,222,0.2)] rounded-2xl rounded-bl-sm px-4 py-3 max-w-[380px]">
+          <div className="mock-ai-bubble rounded-2xl rounded-bl-sm px-4 py-3 max-w-[380px]">
             <p className="text-[13px] text-[#4ab0de] font-semibold mb-1.5">Risk Generated</p>
-            <p className="text-[12px] text-[#a0a0c0] leading-relaxed mb-2.5">Unauthorised access to financial data — High risk with 3 proposed controls.</p>
+            <p className="text-[12px] text-[#B4BCCE] leading-relaxed mb-2.5">Unauthorised access to financial data — High risk with 3 proposed controls.</p>
             <div className="flex flex-wrap gap-1.5">
               <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[rgba(74,176,222,0.15)] text-[#4ab0de] font-medium">3 Controls</span>
               <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[rgba(139,92,246,0.15)] text-[#8b5cf6] font-medium">7 Tasks</span>
@@ -128,8 +128,8 @@ function CopilotMockup() {
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[rgba(10,10,26,0.5)] border border-[#2a2a5a]">
-        <span className="text-[13px] text-[#6a6a8a]">Describe your concern...</span>
+      <div className="flex items-center gap-3 px-4 py-3 rounded-xl mock-input">
+        <span className="text-[13px] text-[#8892A8]">Describe your concern...</span>
         <ArrowRight size={14} className="ml-auto text-[#4ab0de]" />
       </div>
     </div>
@@ -142,8 +142,8 @@ function HierarchyMockup() {
       <div className="flex items-center gap-3 mb-5">
         <AlertTriangle size={18} className="text-[#f59e0b]" />
         <div>
-          <span className="text-sm font-semibold text-white block">Unauthorised Data Access</span>
-          <span className="text-[11px] text-[#6a6a8a]">RSK-2024-047</span>
+          <span className="text-sm font-semibold mock-text-primary block">Unauthorised Data Access</span>
+          <span className="text-[11px] text-[#8892A8]">RSK-2024-047</span>
         </div>
         <span className="ml-auto text-[11px] px-2.5 py-1 rounded-full bg-[rgba(239,68,68,0.15)] text-[#ef4444] font-semibold">High</span>
       </div>
@@ -159,13 +159,13 @@ function HierarchyMockup() {
               <div className="w-2.5 h-2.5 rounded-full" style={{ background: c.color }} />
               {i < 3 && <div className="w-px h-7" style={{ background: `${c.color}40` }} />}
             </div>
-            <div className="flex-1 bg-[rgba(10,10,26,0.4)] rounded-xl px-4 py-2.5 border border-[#2a2a5a]">
+            <div className="flex-1 mock-surface px-4 py-2.5">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[12px] font-medium text-[#e0e0f0]">{c.label}</span>
+                <span className="text-[12px] font-medium mock-text-primary">{c.label}</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-lg" style={{ background: `${c.color}20`, color: c.color }}>{c.type}</span>
               </div>
               <div className="flex items-center gap-3 mt-1.5">
-                <div className="flex-1 h-1.5 rounded-full bg-[#2a2a5a] overflow-hidden">
+                <div className="flex-1 h-1.5 rounded-full mock-track overflow-hidden">
                   <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${c.progress}%`, background: c.color }} />
                 </div>
                 <span className="text-[11px] font-semibold" style={{ color: c.color }}>{c.progress}%</span>
@@ -184,8 +184,8 @@ function WorkflowMockup() {
       <div className="flex items-center gap-3 mb-5">
         <Activity size={18} className="text-[#4ab0de]" />
         <div>
-          <span className="text-sm font-semibold text-white block">3-Line Defence Workflow</span>
-          <span className="text-[11px] text-[#6a6a8a]">Active risk lifecycle</span>
+          <span className="text-sm font-semibold mock-text-primary block">3-Line Defence Workflow</span>
+          <span className="text-[11px] text-[#8892A8]">Active risk lifecycle</span>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -196,29 +196,29 @@ function WorkflowMockup() {
         ].map((w, i) => (
           <div key={i} className="flex items-start gap-3">
             <div className="flex flex-col items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${w.done ? 'border-[#10b981] bg-[rgba(16,185,129,0.15)]' : 'border-[#2a2a5a] bg-[rgba(10,10,26,0.4)]'}`}>
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${w.done ? 'mock-step-done' : 'mock-step-pending'}`}>
                 <w.icon size={16} color={w.done ? '#10b981' : '#6a6a8a'} />
               </div>
-              {i < 2 && <div className="w-px h-4 mt-1" style={{ background: w.done ? '#10b981' : '#2a2a5a' }} />}
+              {i < 2 && <div className={`w-px h-4 mt-1 ${w.done ? 'mock-connector-done' : 'mock-connector-pending'}`} />}
             </div>
             <div className="flex-1 pt-0.5">
               <div className="flex items-center gap-2 mb-0.5">
-                <span className="text-[13px] font-semibold text-white">{w.role}</span>
+                <span className="text-[13px] font-semibold mock-text-primary">{w.role}</span>
                 {w.done && <CheckCircle2 size={14} className="text-[#10b981]" />}
               </div>
               <span className="text-[12px] font-medium block mb-0.5" style={{ color: w.statusColor }}>{w.status}</span>
-              <span className="text-[11px] text-[#6a6a8a]">{w.detail}</span>
+              <span className="text-[11px] text-[#8892A8]">{w.detail}</span>
             </div>
           </div>
         ))}
       </div>
-      <div className="mt-5 pt-4 border-t border-[#2a2a5a]">
+      <div className="mt-5 pt-4 mock-sep">
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[12px] text-[#a0a0c0]">Overall Progress</span>
+          <span className="text-[12px] text-[#B4BCCE]">Overall Progress</span>
           <span className="text-[12px] font-bold text-[#4ab0de]">33%</span>
         </div>
-        <div className="h-2 rounded-full bg-[#2a2a5a] overflow-hidden">
-          <div className="h-full rounded-full bg-gradient-to-r from-[#4ab0de] to-[#8b5cf6]" style={{ width: '33%' }} />
+        <div className="h-2 rounded-full mock-track overflow-hidden">
+          <div className="h-full rounded-full bg-gradient-to-r from-[#0C8C87] to-[#4338CA]" style={{ width: '33%' }} />
         </div>
       </div>
     </div>
@@ -246,41 +246,44 @@ function HeatmapMockup() {
         <div className="flex items-center gap-3">
           <BarChart3 size={18} className="text-[#8b5cf6]" />
           <div>
-            <span className="text-sm font-semibold text-white block">Risk Heat Map</span>
-            <span className="text-[11px] text-[#6a6a8a]">Organisation-wide</span>
+            <span className="text-sm font-semibold mock-text-primary block">Risk Heat Map</span>
+            <span className="text-[11px] text-[#8892A8]">Organisation-wide</span>
           </div>
         </div>
         <span className="text-[11px] px-2.5 py-1 rounded-lg bg-[rgba(139,92,246,0.15)] text-[#8b5cf6] font-medium">Live</span>
       </div>
       <div className="flex items-end gap-1.5 mb-1.5 pl-12">
         {['Rare', 'Unlikely', 'Possible', 'Likely', 'Certain'].map((l) => (
-          <span key={l} className="flex-1 text-center text-[9px] text-[#6a6a8a] font-medium">{l}</span>
+          <span key={l} className="flex-1 text-center text-[9px] text-[#8892A8] font-medium">{l}</span>
         ))}
       </div>
       <div className="space-y-1.5">
         {cells.map((row, ri) => (
           <div key={ri} className="flex items-center gap-1.5">
-            <span className="w-10 text-[9px] text-[#6a6a8a] text-right pr-1.5 font-medium">
+            <span className="w-10 text-[9px] text-[#8892A8] text-right pr-1.5 font-medium">
               {['Insig.', 'Minor', 'Mod.', 'Major', 'Catas.'][ri]}
             </span>
-            {row.map((v, ci) => (
-              <div
-                key={ci}
-                className="flex-1 aspect-square rounded-lg flex items-center justify-center hover:scale-110 transition-transform cursor-pointer"
-                style={{
-                  background: `${getColor(v)}${v >= 0.6 ? '40' : '20'}`,
-                  border: `1px solid ${getColor(v)}30`,
-                }}
-              >
-                <span className="text-[12px] font-bold" style={{ color: getColor(v) }}>
-                  {Math.round(v * 10)}
-                </span>
-              </div>
-            ))}
+            {row.map((v, ci) => {
+              const isEmpty = v < 0.2;
+              return (
+                <div
+                  key={ci}
+                  className={`flex-1 aspect-square rounded-lg flex items-center justify-center hover:scale-110 transition-transform cursor-pointer${isEmpty ? ' mock-heat-empty' : ''}`}
+                  style={!isEmpty ? {
+                    background: `${getColor(v)}${v >= 0.6 ? '40' : '20'}`,
+                    border: `1px solid ${getColor(v)}30`,
+                  } : undefined}
+                >
+                  <span className="text-[12px] font-bold" style={{ color: getColor(v) }}>
+                    {Math.round(v * 10)}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-center gap-4 mt-4 pt-3 border-t border-[#2a2a5a]">
+      <div className="flex items-center justify-center gap-4 mt-4 pt-3 mock-sep">
         {[
           { label: 'Low', color: '#10b981' },
           { label: 'Medium', color: '#4ab0de' },
@@ -289,7 +292,7 @@ function HeatmapMockup() {
         ].map((l) => (
           <div key={l.label} className="flex items-center gap-1.5">
             <div className="w-2.5 h-2.5 rounded" style={{ background: l.color }} />
-            <span className="text-[11px] text-[#a0a0c0]">{l.label}</span>
+            <span className="text-[11px] text-[#B4BCCE]">{l.label}</span>
           </div>
         ))}
       </div>
@@ -492,12 +495,12 @@ export default function LandingPage() {
                   </div>
 
                   <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-extrabold leading-[1.1] mb-5">
-                    <span className="text-white">{section.title}</span>
+                    <span style={{ color: 'var(--text-primary)' }}>{section.title}</span>
                     <br />
                     <span className="gradient-text">{section.titleAccent}</span>
                   </h2>
 
-                  <p className="text-base md:text-lg text-[#a0a0c0] leading-relaxed mb-8">
+                  <p className="text-base md:text-lg leading-relaxed mb-8" style={{ color: 'var(--text-secondary)' }}>
                     {section.description}
                   </p>
 
@@ -507,7 +510,7 @@ export default function LandingPage() {
                         <div className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${section.tagColor}20` }}>
                           <CheckCircle2 size={12} color={section.tagColor} />
                         </div>
-                        <span className="text-sm md:text-base text-[#a0a0c0]">{b}</span>
+                        <span className="text-sm md:text-base" style={{ color: 'var(--text-secondary)' }}>{b}</span>
                       </li>
                     ))}
                   </ul>
@@ -597,7 +600,7 @@ export default function LandingPage() {
               Ready to <span className="gradient-text">manage risk</span>
               <br />smarter?
             </h2>
-            <p className="text-lg text-[#6a6a8a] mb-14 max-w-lg mx-auto">
+            <p className="text-lg text-[#8892A8] mb-14 max-w-lg mx-auto">
               Explore the full interactive demo — no sign-up required.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -622,7 +625,7 @@ export default function LandingPage() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="px-6 md:px-12 py-6 flex items-center justify-between text-sm text-[#6a6a8a]" style={{ borderTop: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+      <footer className="px-6 md:px-12 py-6 flex items-center justify-between text-sm text-[#8892A8]" style={{ borderTop: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
         <div className="flex items-center gap-3">
           <Shield size={16} color="#4ab0de" />
           <span className="gradient-text font-bold text-base">Q-Risk</span>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { runPaymentVendorChecks } from "@/lib/vendor-detection";
 
 // ─── SoD Detection Engine ─────────────────────────────────────────────────────
 async function runSoDCheck(paymentId: string) {
@@ -176,6 +177,13 @@ export async function POST(req: NextRequest) {
 
   // Run SoD check asynchronously (fire and forget — alerts appear in monitoring)
   runSoDCheck(payment.id).catch(console.error);
+
+  // Run vendor fraud checks (bank/address changes before payment)
+  const vendorId = (await prisma.invoiceRecord.findUnique({
+    where: { id: invoiceId },
+    select: { vendorId: true },
+  }))?.vendorId;
+  if (vendorId) runPaymentVendorChecks(vendorId, payment.id).catch(console.error);
 
   return NextResponse.json(payment, { status: 201 });
 }
