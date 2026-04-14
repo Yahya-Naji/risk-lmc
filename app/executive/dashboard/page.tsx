@@ -123,6 +123,7 @@ function StatCard({ label, value, suffix, color, icon: Icon, active, onClick }: 
 interface GovernanceData {
   sod: { open: number; critical: number; confirmed: number; total: number };
   calibration: { total: number; overdue: number; complianceRate: number; openAlerts: number };
+  vendor: { total: number; critical: number; high: number; confirmed: number; open: number };
 }
 
 export default function ExecutiveDashboard() {
@@ -170,15 +171,17 @@ export default function ExecutiveDashboard() {
     if (filterCompany) params.set('company', filterCompany);
     if (filterDept) params.set('department', filterDept);
     try {
-      const [mainRes, monRes, calRes] = await Promise.all([
+      const [mainRes, monRes, calRes, vendorMonRes] = await Promise.all([
         fetch(`/api/executive/dashboard?${params}`),
         fetch('/api/risk-manager/monitoring'),
         fetch('/api/calibration/dashboard'),
+        fetch('/api/risk-manager/vendor-monitoring'),
       ]);
       if (mainRes.ok) setData(await mainRes.json());
       if (monRes.ok && calRes.ok) {
         const mon = await monRes.json();
         const cal = await calRes.json();
+        const vmon = vendorMonRes.ok ? await vendorMonRes.json() : null;
         setGovernance({
           sod: {
             open:      mon.summary?.open      ?? 0,
@@ -191,6 +194,13 @@ export default function ExecutiveDashboard() {
             overdue:        cal.stats?.overdue         ?? 0,
             complianceRate: cal.stats?.complianceRate  ?? 0,
             openAlerts:     cal.stats?.openAlerts      ?? 0,
+          },
+          vendor: {
+            total:     vmon?.summary?.total     ?? 0,
+            critical:  vmon?.summary?.critical  ?? 0,
+            high:      vmon?.summary?.high      ?? 0,
+            confirmed: vmon?.summary?.confirmed ?? 0,
+            open:      vmon?.summary?.open      ?? 0,
           },
         });
       }
@@ -325,6 +335,118 @@ export default function ExecutiveDashboard() {
           <StatCard label="Mitigated Risks" value={stats.mitigated} color="#10b981" icon={CheckCircle} active={crossFilter?.value === 'mitigated'} onClick={() => toggleCross('status', 'mitigated')} />
           <StatCard label="Overdue Tasks" value={stats.overdueTasks} color="#ef4444" icon={AlertTriangle} active={crossFilter?.value === 'overdue'} onClick={() => toggleCross('status', 'overdue')} />
         </div>
+
+        {/* ── Governance & Internal Controls ── */}
+        {governance && (
+          <div className="animate-fade-up">
+            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Shield size={15} style={{ color: '#8b5cf6' }} />
+              Governance &amp; Internal Controls
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px', marginBottom: '6px' }}>
+
+              {/* SoD Open Alerts */}
+              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.sod.open > 0 ? 'rgba(239,68,68,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
+                  SoD Violations · Open
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.sod.open > 0 ? '#ef4444' : '#22c55e', lineHeight: 1, marginBottom: '4px' }}>
+                  {governance.sod.open}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  {governance.sod.total} detected total · {governance.sod.confirmed} confirmed
+                </div>
+                <div style={{ marginTop: '10px', fontSize: '11px', color: governance.sod.open > 0 ? '#ef4444' : '#22c55e', fontWeight: 600 }}>
+                  {governance.sod.open === 0 ? '✓ All resolved' : `${governance.sod.open} pending review`}
+                </div>
+              </div>
+
+              {/* SoD Critical */}
+              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.sod.critical > 0 ? 'rgba(239,68,68,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
+                  SoD Violations · Critical
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.sod.critical > 0 ? '#ef4444' : '#22c55e', lineHeight: 1, marginBottom: '4px' }}>
+                  {governance.sod.critical}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  Full payment chain or vendor-payment conflicts
+                </div>
+                <div style={{ marginTop: '10px' }}>
+                  <div style={{ height: '4px', background: 'var(--bg-primary)', borderRadius: '4px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: governance.sod.total > 0 ? `${Math.round((governance.sod.critical / governance.sod.total) * 100)}%` : '0%', background: '#ef4444', borderRadius: '4px' }} />
+                  </div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                    {governance.sod.total > 0 ? `${Math.round((governance.sod.critical / governance.sod.total) * 100)}% of all alerts` : 'No alerts'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Calibration Compliance Rate */}
+              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.calibration.complianceRate < 80 ? 'rgba(234,179,8,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
+                  Calibration Compliance
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.calibration.complianceRate >= 80 ? '#22c55e' : governance.calibration.complianceRate >= 60 ? '#eab308' : '#ef4444', lineHeight: 1, marginBottom: '4px' }}>
+                  {governance.calibration.complianceRate}<span style={{ fontSize: '16px', fontWeight: 600 }}>%</span>
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px' }}>
+                  {governance.calibration.total} equipment items tracked
+                </div>
+                <div style={{ height: '6px', background: 'var(--bg-primary)', borderRadius: '6px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${governance.calibration.complianceRate}%`, background: governance.calibration.complianceRate >= 80 ? '#22c55e' : governance.calibration.complianceRate >= 60 ? '#eab308' : '#ef4444', borderRadius: '6px', transition: 'width 0.5s ease' }} />
+                </div>
+              </div>
+
+              {/* Overdue Calibrations */}
+              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.calibration.overdue > 0 ? 'rgba(249,115,22,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
+                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
+                  Overdue Calibrations
+                </div>
+                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.calibration.overdue > 0 ? '#f97316' : '#22c55e', lineHeight: 1, marginBottom: '4px' }}>
+                  {governance.calibration.overdue}
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                  {governance.calibration.openAlerts} open calibration alerts
+                </div>
+                <div style={{ marginTop: '10px', fontSize: '11px', color: governance.calibration.overdue > 0 ? '#f97316' : '#22c55e', fontWeight: 600 }}>
+                  {governance.calibration.overdue === 0 ? '✓ All equipment compliant' : 'ISO compliance risk'}
+                </div>
+              </div>
+
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', padding: '8px 0 4px' }}>
+              SoD and calibration data are org-wide. Drill-down details are available in the Risk Manager dashboard.
+            </div>
+          </div>
+        )}
+
+        {/* ── Vendor Monitoring KPIs ── */}
+        {governance && (
+          <div className="animate-fade-up">
+            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Building2 size={15} style={{ color: '#ef4444' }} />
+              Vendor Monitoring
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '6px' }}>
+              {[
+                { label: 'Total Alerts',         value: governance.vendor.total,     color: 'var(--text-primary)' },
+                { label: 'Open Alerts',          value: governance.vendor.open,      color: governance.vendor.open > 0 ? '#ef4444' : '#22c55e' },
+                { label: 'Critical',             value: governance.vendor.critical,  color: governance.vendor.critical > 0 ? '#ef4444' : '#22c55e' },
+                { label: 'High Severity',        value: governance.vendor.high,      color: governance.vendor.high > 0 ? '#f97316' : '#22c55e' },
+                { label: 'Confirmed Issues',     value: governance.vendor.confirmed, color: governance.vendor.confirmed > 0 ? '#f97316' : 'var(--text-muted)' },
+              ].map(s => (
+                <div key={s.label} style={{ background: 'var(--bg-secondary)', border: `1px solid ${(s.value > 0 && s.color !== 'var(--text-primary)' && s.color !== 'var(--text-muted)') ? `${s.color}30` : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>{s.label}</div>
+                  <div style={{ fontSize: '28px', fontWeight: 800, color: s.color, lineHeight: 1 }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', padding: '8px 0 4px' }}>
+              Automated detection of duplicate vendors, employee conflicts, and pre-payment data changes.
+            </div>
+          </div>
+        )}
 
         {/* Fraud Risks */}
         {stats.fraudTotal > 0 && (
@@ -761,91 +883,6 @@ export default function ExecutiveDashboard() {
             </table>
           </div>
         </div>
-
-        {/* ── Governance & Internal Controls ── */}
-        {governance && (
-          <div className="animate-fade-up">
-            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Shield size={15} style={{ color: '#8b5cf6' }} />
-              Governance &amp; Internal Controls
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '14px', marginBottom: '6px' }}>
-
-              {/* SoD Open Alerts */}
-              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.sod.open > 0 ? 'rgba(239,68,68,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
-                  SoD Violations · Open
-                </div>
-                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.sod.open > 0 ? '#ef4444' : '#22c55e', lineHeight: 1, marginBottom: '4px' }}>
-                  {governance.sod.open}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  {governance.sod.total} detected total · {governance.sod.confirmed} confirmed
-                </div>
-                <div style={{ marginTop: '10px', fontSize: '11px', color: governance.sod.open > 0 ? '#ef4444' : '#22c55e', fontWeight: 600 }}>
-                  {governance.sod.open === 0 ? '✓ All resolved' : `${governance.sod.open} pending review`}
-                </div>
-              </div>
-
-              {/* SoD Critical */}
-              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.sod.critical > 0 ? 'rgba(239,68,68,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
-                  SoD Violations · Critical
-                </div>
-                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.sod.critical > 0 ? '#ef4444' : '#22c55e', lineHeight: 1, marginBottom: '4px' }}>
-                  {governance.sod.critical}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  Full payment chain or vendor-payment conflicts
-                </div>
-                <div style={{ marginTop: '10px' }}>
-                  <div style={{ height: '4px', background: 'var(--bg-primary)', borderRadius: '4px', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: governance.sod.total > 0 ? `${Math.round((governance.sod.critical / governance.sod.total) * 100)}%` : '0%', background: '#ef4444', borderRadius: '4px' }} />
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '3px' }}>
-                    {governance.sod.total > 0 ? `${Math.round((governance.sod.critical / governance.sod.total) * 100)}% of all alerts` : 'No alerts'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Calibration Compliance Rate */}
-              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.calibration.complianceRate < 80 ? 'rgba(234,179,8,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
-                  Calibration Compliance
-                </div>
-                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.calibration.complianceRate >= 80 ? '#22c55e' : governance.calibration.complianceRate >= 60 ? '#eab308' : '#ef4444', lineHeight: 1, marginBottom: '4px' }}>
-                  {governance.calibration.complianceRate}<span style={{ fontSize: '16px', fontWeight: 600 }}>%</span>
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-                  {governance.calibration.total} equipment items tracked
-                </div>
-                <div style={{ height: '6px', background: 'var(--bg-primary)', borderRadius: '6px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${governance.calibration.complianceRate}%`, background: governance.calibration.complianceRate >= 80 ? '#22c55e' : governance.calibration.complianceRate >= 60 ? '#eab308' : '#ef4444', borderRadius: '6px', transition: 'width 0.5s ease' }} />
-                </div>
-              </div>
-
-              {/* Overdue Calibrations */}
-              <div style={{ background: 'var(--bg-secondary)', border: `1px solid ${governance.calibration.overdue > 0 ? 'rgba(249,115,22,0.3)' : 'var(--border-color)'}`, borderRadius: '12px', padding: '16px' }}>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '10px' }}>
-                  Overdue Calibrations
-                </div>
-                <div style={{ fontSize: '28px', fontWeight: 800, color: governance.calibration.overdue > 0 ? '#f97316' : '#22c55e', lineHeight: 1, marginBottom: '4px' }}>
-                  {governance.calibration.overdue}
-                </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  {governance.calibration.openAlerts} open calibration alerts
-                </div>
-                <div style={{ marginTop: '10px', fontSize: '11px', color: governance.calibration.overdue > 0 ? '#f97316' : '#22c55e', fontWeight: 600 }}>
-                  {governance.calibration.overdue === 0 ? '✓ All equipment compliant' : 'ISO compliance risk'}
-                </div>
-              </div>
-
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', padding: '8px 0 4px' }}>
-              SoD and calibration data are org-wide. Drill-down details are available in the Risk Manager dashboard.
-            </div>
-          </div>
-        )}
 
       </main>
 

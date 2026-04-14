@@ -432,6 +432,76 @@ html, body {
   }
 }
 
+/* ── Landing page mockup widget internals — theme-adaptive ── */
+.mock-bubble {
+  background: rgba(38,44,56,0.9);
+}
+[data-theme="light"] .mock-bubble {
+  background: #EEF0F4;
+}
+.mock-ai-bubble {
+  background: linear-gradient(135deg, rgba(12,140,135,0.10), rgba(67,56,202,0.10));
+  border: 1px solid rgba(12,140,135,0.18);
+}
+[data-theme="light"] .mock-ai-bubble {
+  background: linear-gradient(135deg, rgba(12,140,135,0.06), rgba(67,56,202,0.06));
+  border: 1px solid rgba(12,140,135,0.15);
+}
+.mock-surface {
+  background: rgba(22,25,32,0.5);
+  border: 1px solid #262C38;
+  border-radius: 12px;
+}
+[data-theme="light"] .mock-surface {
+  background: #F3F5F8;
+  border: 1px solid #E5E8EE;
+  border-radius: 12px;
+}
+.mock-input {
+  background: rgba(22,25,32,0.7);
+  border: 1px solid #262C38;
+}
+[data-theme="light"] .mock-input {
+  background: #F3F5F8;
+  border: 1px solid #E5E8EE;
+}
+.mock-track {
+  background: #262C38;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+[data-theme="light"] .mock-track {
+  background: #E5E8EE;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.mock-sep {
+  border-top: 1px solid #262C38;
+}
+[data-theme="light"] .mock-sep {
+  border-top: 1px solid #E5E8EE;
+}
+.mock-step-done {
+  border: 2px solid #16A34A;
+  background: rgba(22,163,74,0.12);
+}
+.mock-step-pending {
+  border: 2px solid #262C38;
+  background: rgba(22,25,32,0.4);
+}
+[data-theme="light"] .mock-step-pending {
+  border: 2px solid #E5E8EE;
+  background: #F3F5F8;
+}
+.mock-connector-done { background: #16A34A; }
+.mock-connector-pending { background: #262C38; }
+[data-theme="light"] .mock-connector-pending { background: #E5E8EE; }
+.mock-text-primary { color: #F0F2F5; }
+[data-theme="light"] .mock-text-primary { color: #0C1024; }
+.mock-text-muted { color: #8892A8; }
+.mock-heat-empty { background: #262C38; }
+[data-theme="light"] .mock-heat-empty { background: #E5E8EE; }
+
 /* Markdown renderer */
 .md-render { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
 .md-render p { margin: 0 0 10px; }

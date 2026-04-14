@@ -21,6 +21,8 @@ import {
   AlertTriangle,
   Wrench,
   DollarSign,
+  Building2,
+  ShieldAlert,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
@@ -114,6 +116,7 @@ export default function Sidebar({ role }: SidebarProps) {
         title: 'COMPLIANCE',
         items: [
           { icon: Wrench, label: 'Calibration Duties', href: '/business-owner/calibration' },
+          { icon: Building2, label: 'My Vendors', href: '/business-owner/vendors' },
           { icon: DollarSign, label: 'My Transactions', href: '/business-owner/transactions' },
         ],
       },
@@ -139,6 +142,7 @@ export default function Sidebar({ role }: SidebarProps) {
         title: 'COMPLIANCE',
         items: [
           { icon: AlertTriangle, label: 'Approval Monitoring', href: '/risk-manager/monitoring' },
+          { icon: ShieldAlert, label: 'Vendor Monitoring', href: '/risk-manager/vendor-monitoring' },
           { icon: Wrench, label: 'Calibration', href: '/plant/calibration' },
         ],
       },
@@ -165,6 +169,7 @@ export default function Sidebar({ role }: SidebarProps) {
         title: 'COMPLIANCE',
         items: [
           { icon: AlertTriangle, label: 'Approval Monitoring', href: '/risk-manager/monitoring' },
+          { icon: ShieldAlert, label: 'Vendor Monitoring', href: '/risk-manager/vendor-monitoring' },
           { icon: Wrench, label: 'Calibration', href: '/plant/calibration' },
         ],
       },
@@ -182,6 +187,7 @@ export default function Sidebar({ role }: SidebarProps) {
         title: 'COMPLIANCE',
         items: [
           { icon: AlertTriangle, label: 'Approval Monitoring', href: '/risk-manager/monitoring' },
+          { icon: ShieldAlert, label: 'Vendor Monitoring', href: '/risk-manager/vendor-monitoring' },
           { icon: Wrench, label: 'Calibration', href: '/plant/calibration' },
         ],
       },
