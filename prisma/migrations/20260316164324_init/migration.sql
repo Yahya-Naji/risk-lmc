@@ -24,7 +24,7 @@ CREATE TABLE "users" (
     "role" "Role" NOT NULL,
     "department" TEXT NOT NULL,
     "company" TEXT NOT NULL DEFAULT 'Bloom Holding',
-    "group" TEXT NOT NULL DEFAULT 'National Holding Group',
+    "group" TEXT NOT NULL DEFAULT 'Lucky Motor Corporation',
     "avatar" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

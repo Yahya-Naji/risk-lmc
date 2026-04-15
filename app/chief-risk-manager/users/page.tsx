@@ -82,7 +82,7 @@ export default function UsersPage() {
     role: 'BUSINESS_OWNER',
     department: '',
     company: 'Bloom Holding',
-    group: 'National Holding Group',
+    group: 'Lucky Motor Corporation',
   });
 
   const showToastMsg = (msg: string) => {
@@ -160,7 +160,7 @@ export default function UsersPage() {
       if (res.ok) {
         showToastMsg(`User ${formData.name} created successfully`);
         setShowModal(false);
-        setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Bloom Holding', group: 'National Holding Group' });
+        setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Bloom Holding', group: 'Lucky Motor Corporation' });
         fetchUsers();
       } else {
         const err = await res.json();
@@ -241,7 +241,7 @@ export default function UsersPage() {
 
   const openCreateModal = () => {
     setEditingUser(null);
-    setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Bloom Holding', group: 'National Holding Group' });
+    setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Bloom Holding', group: 'Lucky Motor Corporation' });
     setShowModal(true);
   };
 

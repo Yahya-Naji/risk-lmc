@@ -23,7 +23,7 @@ model User {
   role       Role
   department String
   company    String   @default("Bloom Holding")
-  group      String   @default("National Holding Group")
+  group      String   @default("Lucky Motor Corporation")
   avatar     String?
   createdAt  DateTime @default(now())
 

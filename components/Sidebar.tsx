@@ -245,7 +245,7 @@ export default function Sidebar({ role }: SidebarProps) {
             />
           </div>
           <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '6px', paddingLeft: '2px' }}>
-            {user?.group || 'National Holding Group'}
+            {user?.group || 'Lucky Motor Corporation'}
           </div>
         </div>
       </Link>

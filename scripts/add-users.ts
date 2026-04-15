@@ -9,12 +9,12 @@ async function main() {
   const crm = await prisma.user.upsert({
     where: { email: "khalid.mansoori@bloomholding.com" },
     update: {},
-    create: { name: "Khalid Al-Mansoori", email: "khalid.mansoori@bloomholding.com", role: "CHIEF_RISK_MANAGER", department: "Enterprise Risk Management", company: "Bloom Holding", group: "National Holding Group", avatar: "KM" },
+    create: { name: "Khalid Al-Mansoori", email: "khalid.mansoori@bloomholding.com", role: "CHIEF_RISK_MANAGER", department: "Enterprise Risk Management", company: "Bloom Holding", group: "Lucky Motor Corporation", avatar: "KM" },
   });
   const exec = await prisma.user.upsert({
     where: { email: "hasan.qazi@bloomholding.com" },
     update: {},
-    create: { name: "Hasan Tariq Qazi", email: "hasan.qazi@bloomholding.com", role: "EXECUTIVE", department: "Executive Board", company: "Bloom Holding", group: "National Holding Group", avatar: "HQ" },
+    create: { name: "Hasan Tariq Qazi", email: "hasan.qazi@bloomholding.com", role: "EXECUTIVE", department: "Executive Board", company: "Bloom Holding", group: "Lucky Motor Corporation", avatar: "HQ" },
   });
   console.log("Created:", crm.name, exec.name);
   await prisma.$disconnect();

@@ -23,7 +23,7 @@ export async function GET() {
         body: JSON.stringify({
           model: "gpt-4o-realtime-preview-2024-12-17",
           voice: "verse",
-          instructions: `You are Yehya, the AI voice assistant inside RiskAI — an enterprise risk management platform built for National Holding Group / Bloom Holding, a major UAE-based conglomerate with operations across real estate, hospitality, industrial, healthcare, and financial services.
+          instructions: `You are Yehya, the AI voice assistant inside RiskAI — an enterprise risk management platform built for Lucky Motor Corporation / Bloom Holding, a major UAE-based conglomerate with operations across real estate, hospitality, industrial, healthcare, and financial services.
 
 ## The Platform
 RiskAI digitises the three-lines-of-defence risk model:

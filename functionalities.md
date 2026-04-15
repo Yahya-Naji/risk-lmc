@@ -1,6 +1,6 @@
 # RiskAI Platform — Comprehensive Functionality Documentation
 
-> **Organization**: National Holding Group / Bloom Holding (UAE Conglomerate)
+> **Organization**: Lucky Motor Corporation / Bloom Holding (UAE Conglomerate)
 > **Stack**: Next.js 16 · React 19 · TypeScript · PostgreSQL (Neon) · Prisma 7 · OpenAI GPT-4o · Tailwind CSS 4
 
 ---
@@ -155,7 +155,7 @@ User {
 
 **Role Enum**: `BUSINESS_OWNER | RISK_MANAGER | CHIEF_RISK_MANAGER | EXECUTIVE | ADMIN`
 
-**Org Hierarchy Fields**: `group → company → department` supports multi-level filtering across the organization tree (e.g., National Holding Group → Bloom Holding → Finance).
+**Org Hierarchy Fields**: `group → company → department` supports multi-level filtering across the organization tree (e.g., Lucky Motor Corporation → Bloom Holding → Finance).
 
 ---
 
