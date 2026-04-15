@@ -37,13 +37,18 @@ interface EquipmentDetail {
   manufacturer?: string;
   model?: string;
   serialNumber?: string;
-  calibrationFrequencyDays: number;
+  calibrationFrequencyDays: number | null;
+  isNonTemporal: boolean;
+  cyclesBeforeCalibration: number | null;
+  conditionTrigger: string | null;
+  recalibrationPrice: number | null;
   oemStandard?: string;
   lastCalibrationDate?: string;
   nextCalibrationDueDate?: string;
   calibrationStatus: string;
   daysUntilDue?: number;
   responsibleUser?: { name: string; department: string } | null;
+  vendor?: { vendorCode: string; name: string } | null;
   calibrationRecords: CalibrationRecord[];
   calibrationAlerts: CalibrationAlert[];
 }
@@ -60,6 +65,7 @@ const STATUS_COLOR: Record<string, string> = {
   COMPLIANT:        '#22c55e',
   NEVER_CALIBRATED: '#f97316',
   NOT_REQUIRED:     '#64748b',
+  NON_TEMPORAL:     '#8b5cf6',
 };
 
 const ALERT_SEVERITY_COLOR: Record<string, string> = {
@@ -77,9 +83,12 @@ export default function BOCalibrationDetailPage() {
   const [form, setForm]         = useState({ calibrationDate: new Date().toISOString().split('T')[0], performedBy: '', certificateNumber: '', result: 'PASS', remarks: '' });
   const [certFile, setCertFile] = useState<File | null>(null);
   const [saving, setSaving]     = useState(false);
-  const [msg, setMsg]           = useState('');
-  const fileRef                 = useRef<HTMLInputElement>(null);
-  const [userId, setUserId]     = useState<string | null>(null);
+  const [msg, setMsg]             = useState('');
+  const fileRef                   = useRef<HTMLInputElement>(null);
+  const [userId, setUserId]       = useState<string | null>(null);
+  const [editingPrice, setEditingPrice] = useState(false);
+  const [newPrice, setNewPrice]   = useState('');
+  const [priceMsg, setPriceMsg]   = useState('');
 
   const fetchEquip = useCallback(async () => {
     setLoading(true);
@@ -129,7 +138,7 @@ export default function BOCalibrationDetailPage() {
 
     if (res.ok) {
       const rec = await res.json();
-      setMsg(`✓ Record ${rec.recordId} saved. ${form.result === 'PASS' ? 'Next due date updated.' : 'A FAIL alert has been raised for review.'}`);
+      setMsg(`✓ Record ${rec.recordId} saved. ${form.result === 'PASS' ? (equip!.isNonTemporal ? 'Calibration logged.' : 'Next due date updated.') : 'A FAIL alert has been raised for review.'}`);
       setShowForm(false);
       setForm({ calibrationDate: new Date().toISOString().split('T')[0], performedBy: '', certificateNumber: '', result: 'PASS', remarks: '' });
       setCertFile(null);
@@ -138,6 +147,18 @@ export default function BOCalibrationDetailPage() {
       setMsg('Failed to save. Please try again.');
     }
     setSaving(false);
+  };
+
+  const handlePriceUpdate = async () => {
+    if (!equip || !userId || newPrice === '') return;
+    setPriceMsg('');
+    const res = await fetch('/api/calibration/equipment', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ equipmentCode: equip.equipmentCode, recalibrationPrice: parseFloat(newPrice), changedById: userId }),
+    });
+    if (res.ok) { setPriceMsg('Price updated'); setEditingPrice(false); setNewPrice(''); await fetchEquip(); }
+    else { setPriceMsg('Failed to update'); }
   };
 
   if (loading) {
@@ -153,9 +174,9 @@ export default function BOCalibrationDetailPage() {
 
   if (!equip) return null;
 
-  const statusColor = STATUS_COLOR[equip.calibrationStatus] || '#64748b';
-  const daysAbs     = equip.daysUntilDue != null ? Math.abs(equip.daysUntilDue) : null;
-  const isActionable = equip.calibrationStatus === 'OVERDUE' || equip.calibrationStatus === 'DUE_SOON' || equip.calibrationStatus === 'NEVER_CALIBRATED';
+  const statusColor  = STATUS_COLOR[equip.calibrationStatus] || '#64748b';
+  const daysAbs      = equip.daysUntilDue != null ? Math.abs(equip.daysUntilDue) : null;
+  const isActionable = equip.calibrationStatus === 'OVERDUE' || equip.calibrationStatus === 'DUE_SOON' || equip.calibrationStatus === 'NEVER_CALIBRATED' || equip.calibrationStatus === 'NON_TEMPORAL';
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-primary)' }}>
@@ -203,17 +224,56 @@ export default function BOCalibrationDetailPage() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
-            {[
-              { label: 'Calibration Frequency', value: `Every ${equip.calibrationFrequencyDays} days` },
-              { label: 'Last Calibrated',       value: equip.lastCalibrationDate ? new Date(equip.lastCalibrationDate).toLocaleDateString() : 'Never' },
-              { label: 'Next Due',              value: equip.nextCalibrationDueDate ? new Date(equip.nextCalibrationDueDate).toLocaleDateString() : 'Not set' },
-            ].map(({ label, value }) => (
-              <div key={label}>
-                <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>{label}</div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{value}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px', marginTop: '18px', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+            <div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>
+                {equip.isNonTemporal ? 'Calibration Type' : 'Frequency'}
               </div>
-            ))}
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {equip.isNonTemporal
+                  ? (equip.cyclesBeforeCalibration ? `${equip.cyclesBeforeCalibration} cycles` : 'Condition-based')
+                  : `Every ${equip.calibrationFrequencyDays} days`}
+              </div>
+              {equip.conditionTrigger && <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{equip.conditionTrigger}</div>}
+            </div>
+            <div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>Last Calibrated</div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{equip.lastCalibrationDate ? new Date(equip.lastCalibrationDate).toLocaleDateString() : 'Never'}</div>
+            </div>
+            <div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>Next Due</div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {equip.isNonTemporal ? 'On-demand' : equip.nextCalibrationDueDate ? new Date(equip.nextCalibrationDueDate).toLocaleDateString() : 'Not set'}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>Service Vendor</div>
+              {equip.vendor ? (
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{equip.vendor.name}</div>
+              ) : (
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic' }}>Not set</div>
+              )}
+            </div>
+            <div>
+              <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '3px' }}>Recalibration Price</div>
+              {editingPrice ? (
+                <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+                  <input type="number" min="0" step="0.01" value={newPrice} onChange={e => setNewPrice(e.target.value)} placeholder="AED" autoFocus
+                    style={{ width: '80px', padding: '3px 7px', borderRadius: '5px', border: '1px solid var(--border-color)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '12px', outline: 'none' }} />
+                  <button onClick={handlePriceUpdate} style={{ padding: '3px 7px', borderRadius: '5px', border: 'none', background: '#4ab0de', color: '#fff', fontSize: '11px', cursor: 'pointer' }}>Save</button>
+                  <button onClick={() => { setEditingPrice(false); setNewPrice(''); setPriceMsg(''); }} style={{ padding: '3px 5px', borderRadius: '5px', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer' }}>✕</button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: equip.recalibrationPrice != null ? '#22c55e' : 'var(--text-muted)', fontStyle: equip.recalibrationPrice != null ? 'normal' : 'italic' }}>
+                    {equip.recalibrationPrice != null ? `AED ${equip.recalibrationPrice.toLocaleString()}` : 'Not set'}
+                  </div>
+                  <button onClick={() => { setEditingPrice(true); setNewPrice(equip.recalibrationPrice?.toString() || ''); }}
+                    style={{ fontSize: '10px', color: '#4ab0de', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Edit</button>
+                </div>
+              )}
+              {priceMsg && <div style={{ fontSize: '10px', color: priceMsg === 'Price updated' ? '#22c55e' : '#ef4444', marginTop: '2px' }}>{priceMsg}</div>}
+            </div>
           </div>
         </div>
 
@@ -234,10 +294,14 @@ export default function BOCalibrationDetailPage() {
 
         {/* Guidance for BO */}
         {isActionable && (
-          <div style={{ background: 'rgba(74,176,222,0.05)', border: '1px solid rgba(74,176,222,0.18)', borderRadius: '10px', padding: '12px 16px', marginBottom: '18px', display: 'flex', gap: '10px' }}>
-            <Info size={14} color="#4ab0de" style={{ flexShrink: 0, marginTop: '1px' }} />
+          <div style={{ background: equip.isNonTemporal ? 'rgba(139,92,246,0.05)' : 'rgba(74,176,222,0.05)', border: `1px solid ${equip.isNonTemporal ? 'rgba(139,92,246,0.18)' : 'rgba(74,176,222,0.18)'}`, borderRadius: '10px', padding: '12px 16px', marginBottom: '18px', display: 'flex', gap: '10px' }}>
+            <Info size={14} color={equip.isNonTemporal ? '#8b5cf6' : '#4ab0de'} style={{ flexShrink: 0, marginTop: '1px' }} />
             <div style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Action required:</strong> Contact your approved calibration service provider, have the equipment calibrated, then come back here to record the result and upload the calibration certificate.
+              {equip.isNonTemporal ? (
+                <><strong style={{ color: 'var(--text-primary)' }}>Non-temporal equipment:</strong> Recalibration is triggered by {equip.cyclesBeforeCalibration ? `every ${equip.cyclesBeforeCalibration} cycles of use` : 'specific conditions'}{equip.conditionTrigger ? ` — ${equip.conditionTrigger}` : ''}. When conditions are met, contact your service provider and record the calibration below.</>
+              ) : (
+                <><strong style={{ color: 'var(--text-primary)' }}>Action required:</strong> Contact your approved calibration service provider, have the equipment calibrated, then come back here to record the result and upload the calibration certificate.</>
+              )}
             </div>
           </div>
         )}

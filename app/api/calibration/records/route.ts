@@ -47,17 +47,20 @@ export async function POST(req: NextRequest) {
   }
   const recordId = `CAL-${String(nextNum).padStart(3, "0")}`;
 
-  // Calculate next due date from calibration date + frequency
+  // Calculate next due date from calibration date + frequency (null for non-temporal)
   const calDate = new Date(calibrationDate);
-  const dueDate = new Date(calDate);
-  dueDate.setDate(dueDate.getDate() + equip.calibrationFrequencyDays);
+  let dueDate: Date | null = null;
+  if (!equip.isNonTemporal && equip.calibrationFrequencyDays) {
+    dueDate = new Date(calDate);
+    dueDate.setDate(dueDate.getDate() + equip.calibrationFrequencyDays);
+  }
 
   const record = await prisma.calibrationRecord.create({
     data: {
       recordId,
       equipmentId,
       calibrationDate: calDate,
-      dueDate,
+      dueDate:         dueDate ?? calDate, // fallback to calDate for non-temporal
       performedBy,
       certificateNumber: certificateNumber || null,
       result: result || "PENDING",
@@ -72,7 +75,7 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // Update equipment's last calibration + next due date
+  // Update equipment's last calibration + next due date (temporal only)
   await prisma.equipment.update({
     where: { id: equipmentId },
     data: {

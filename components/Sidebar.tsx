@@ -23,6 +23,7 @@ import {
   DollarSign,
   Building2,
   ShieldAlert,
+  GitBranch,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
@@ -144,6 +145,7 @@ export default function Sidebar({ role }: SidebarProps) {
           { icon: AlertTriangle, label: 'Approval Monitoring', href: '/risk-manager/monitoring' },
           { icon: ShieldAlert, label: 'Vendor Monitoring', href: '/risk-manager/vendor-monitoring' },
           { icon: Wrench, label: 'Calibration', href: '/plant/calibration' },
+          { icon: GitBranch, label: 'Flow Analyzer', href: '/plant/calibration/dag' },
         ],
       },
       {
