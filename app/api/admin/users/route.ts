@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       role,
       department,
       company: company || "Bloom Holding",
-      group: group || "National Holding Group",
+      group: group || "Lucky Motor Corporation",
       avatar: avatar || name.split(" ").map((w: string) => w[0]).join("").toUpperCase().slice(0, 2),
     },
   });

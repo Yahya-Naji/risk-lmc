@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
 
   const enriched = allEquip.map((e) => {
     let calibrationStatus: string;
-    if (!e.calibrationRequired)       calibrationStatus = "NOT_REQUIRED";
+    if (e.isNonTemporal)              calibrationStatus = "NON_TEMPORAL";
+    else if (!e.calibrationRequired)  calibrationStatus = "NOT_REQUIRED";
     else if (!e.nextCalibrationDueDate) calibrationStatus = "NEVER_CALIBRATED";
     else {
       const due = new Date(e.nextCalibrationDueDate);
@@ -41,7 +42,10 @@ export async function GET(req: NextRequest) {
   const dueSoon        = enriched.filter((e) => e.calibrationStatus === "DUE_SOON").length;
   const compliant      = enriched.filter((e) => e.calibrationStatus === "COMPLIANT").length;
   const neverCalibrated = enriched.filter((e) => e.calibrationStatus === "NEVER_CALIBRATED").length;
-  const complianceRate = total > 0 ? Math.round((compliant / total) * 100) : 0;
+  const nonTemporal    = enriched.filter((e) => e.calibrationStatus === "NON_TEMPORAL").length;
+  // Compliance rate excludes non-temporal and not-required
+  const temporalTotal  = enriched.filter((e) => !["NON_TEMPORAL", "NOT_REQUIRED"].includes(e.calibrationStatus)).length;
+  const complianceRate = temporalTotal > 0 ? Math.round((compliant / temporalTotal) * 100) : 0;
 
   const openAlerts = enriched.reduce((sum, e) => sum + e.calibrationAlerts.length, 0);
 
@@ -88,7 +92,7 @@ export async function GET(req: NextRequest) {
   const departments = [...new Set(allEquip.map((e) => e.department))].sort();
 
   return NextResponse.json({
-    stats: { total, overdue, dueSoon, compliant, neverCalibrated, complianceRate, openAlerts },
+    stats: { total, overdue, dueSoon, compliant, neverCalibrated, nonTemporal, complianceRate, openAlerts },
     byDepartment,
     byCategory,
     overdueItems,

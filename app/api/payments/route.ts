@@ -25,7 +25,7 @@ async function runSoDCheck(paymentId: string) {
   const approverId = payment.approvedById;
 
   const creatorName  = payment.invoice.vendor.createdBy.name;
-  const posterName   = payment.invoice.postedBy.name;
+  const posterName   = payment.invoice.postedBy?.name ?? "System";
   const approverName = payment.approvedBy.name;
 
   type SoDConflict = { type: string; severity: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"; title: string; description: string };

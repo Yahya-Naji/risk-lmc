@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Sidebar from '@/components/Sidebar';
-import { Wrench, AlertTriangle, CheckCircle, Clock, Plus, RefreshCw, ChevronRight, XCircle } from 'lucide-react';
+import { Wrench, AlertTriangle, CheckCircle, Clock, RefreshCw, ChevronRight, Activity } from 'lucide-react';
 import Link from 'next/link';
 
 interface Equipment {
@@ -12,61 +12,47 @@ interface Equipment {
   location: string;
   department: string;
   category: string;
-  calibrationFrequencyDays: number;
+  calibrationFrequencyDays: number | null;
+  isNonTemporal: boolean;
+  cyclesBeforeCalibration: number | null;
+  recalibrationPrice: number | null;
   lastCalibrationDate: string | null;
   nextCalibrationDueDate: string | null;
-  calibrationStatus: 'OVERDUE' | 'DUE_SOON' | 'COMPLIANT' | 'NEVER_CALIBRATED' | 'NOT_REQUIRED';
+  calibrationStatus: 'OVERDUE' | 'DUE_SOON' | 'COMPLIANT' | 'NEVER_CALIBRATED' | 'NOT_REQUIRED' | 'NON_TEMPORAL';
   responsibleUser?: { name: string } | null;
+  vendor?: { vendorCode: string; name: string } | null;
   oemStandard?: string;
   _count?: { calibrationRecords: number; calibrationAlerts: number };
 }
 
 interface Stats {
   total: number; overdue: number; dueSoon: number; compliant: number;
-  neverCalibrated: number; complianceRate: number; openAlerts: number;
+  neverCalibrated: number; nonTemporal: number; complianceRate: number; openAlerts: number;
 }
 
 interface ByDept { [dept: string]: { total: number; overdue: number; compliant: number } }
 
-const STATUS_CONFIG = {
-  OVERDUE:          { label: 'Overdue',         color: '#ef4444', bg: 'rgba(239,68,68,0.12)',  icon: '🔴' },
-  DUE_SOON:         { label: 'Due This Week',    color: '#eab308', bg: 'rgba(234,179,8,0.12)',  icon: '🟡' },
-  COMPLIANT:        { label: 'Compliant',        color: '#22c55e', bg: 'rgba(34,197,94,0.12)',  icon: '🟢' },
-  NEVER_CALIBRATED: { label: 'Never Calibrated', color: '#f97316', bg: 'rgba(249,115,22,0.12)', icon: '⚠️' },
-  NOT_REQUIRED:     { label: 'Not Required',     color: '#64748b', bg: 'rgba(100,116,139,0.1)', icon: '⬜' },
+const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
+  OVERDUE:          { label: 'Overdue',         color: '#ef4444', bg: 'rgba(239,68,68,0.12)'   },
+  DUE_SOON:         { label: 'Due This Week',    color: '#eab308', bg: 'rgba(234,179,8,0.12)'   },
+  COMPLIANT:        { label: 'Compliant',        color: '#22c55e', bg: 'rgba(34,197,94,0.12)'   },
+  NEVER_CALIBRATED: { label: 'Never Calibrated', color: '#f97316', bg: 'rgba(249,115,22,0.12)'  },
+  NOT_REQUIRED:     { label: 'Not Required',     color: '#64748b', bg: 'rgba(100,116,139,0.1)'  },
+  NON_TEMPORAL:     { label: 'Non-Temporal',     color: '#8b5cf6', bg: 'rgba(139,92,246,0.12)'  },
 };
 
-interface AddEquipForm {
-  name: string; location: string; department: string; category: string;
-  calibrationFrequencyDays: string; manufacturer: string; oemStandard: string; serialNumber: string;
-  responsibleUserId: string;
-}
-
-interface BOUser { id: string; name: string; department: string; }
-
-const FREQ_OPTIONS = [
-  { label: 'Monthly (30 days)',       value: '30'  },
-  { label: 'Quarterly (90 days)',     value: '90'  },
-  { label: 'Semi-annual (180 days)',  value: '180' },
-  { label: 'Annual (365 days)',       value: '365' },
-];
-
 export default function CalibrationPage() {
-  const [stats, setStats]          = useState<Stats | null>(null);
-  const [equipment, setEquipment]  = useState<Equipment[]>([]);
-  const [byDept, setByDept]        = useState<ByDept>({});
+  const [stats, setStats]             = useState<Stats | null>(null);
+  const [equipment, setEquipment]     = useState<Equipment[]>([]);
+  const [byDept, setByDept]           = useState<ByDept>({});
   const [departments, setDepartments] = useState<string[]>([]);
-  const [loading, setLoading]      = useState(true);
+  const [loading, setLoading]         = useState(true);
   const [filterDept, setFilterDept]   = useState('');
   const [filterStatus, setFilterStatus] = useState('');
-  const [checkRunning, setCheckRunning] = useState(false);
-  const [checkMsg, setCheckMsg]    = useState('');
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [addForm, setAddForm]      = useState<AddEquipForm>({ name: '', location: '', department: '', category: '', calibrationFrequencyDays: '365', manufacturer: '', oemStandard: '', serialNumber: '', responsibleUserId: '' });
-  const [addLoading, setAddLoading] = useState(false);
-  const [addMsg, setAddMsg]        = useState('');
-  const [currentUser, setCurrentUser] = useState<{ id: string } | null>(null);
-  const [boUsers, setBoUsers]      = useState<BOUser[]>([]);
+  const [checkRunning, setCheckRunning]       = useState(false);
+  const [checkMsg, setCheckMsg]               = useState('');
+  const [checkInvoices, setCheckInvoices]     = useState<{ invoiceNumber: string; equipmentName: string; equipmentCode: string; amount: number; dueDate: string | null }[]>([]);
+  const [showCheckDetail, setShowCheckDetail] = useState(false);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -94,38 +80,21 @@ export default function CalibrationPage() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  useEffect(() => {
-    fetch('/api/users?email=ahmed.rashid@bloomholding.com').then(r => r.json()).then(u => { if (u?.id) setCurrentUser(u); });
-    fetch('/api/users?role=BUSINESS_OWNER').then(r => r.json()).then(d => { if (Array.isArray(d)) setBoUsers(d); });
-  }, []);
-
-  const runCheck = async () => {
+  const runCheck = async (force = false) => {
     setCheckRunning(true);
     setCheckMsg('');
-    const res = await fetch('/api/calibration/run-check', { method: 'POST' });
+    setCheckInvoices([]);
+    setShowCheckDetail(false);
+    const url = force ? '/api/calibration/run-check?force=true' : '/api/calibration/run-check';
+    const res = await fetch(url, { method: 'POST' });
     if (res.ok) {
       const d = await res.json();
       setCheckMsg(d.message);
+      setCheckInvoices(d.invoiceDetails || []);
+      if (d.invoicesCreated > 0) setShowCheckDetail(true);
       await fetchData();
     }
     setCheckRunning(false);
-  };
-
-  const handleAddEquipment = async () => {
-    if (!addForm.name || !addForm.location || !addForm.department || !addForm.category) return;
-    setAddLoading(true);
-    const res = await fetch('/api/calibration/equipment', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...addForm, responsibleUserId: addForm.responsibleUserId || null }),
-    });
-    if (res.ok) {
-      setAddMsg('Equipment registered successfully');
-      setShowAddForm(false);
-      setAddForm({ name: '', location: '', department: '', category: '', calibrationFrequencyDays: '365', manufacturer: '', oemStandard: '', serialNumber: '', responsibleUserId: '' });
-      await fetchData();
-    }
-    setAddLoading(false);
   };
 
   const daysLabel = (equip: Equipment) => {
@@ -142,79 +111,80 @@ export default function CalibrationPage() {
       <main style={{ flex: 1, padding: '28px 32px', overflowY: 'auto' }}>
 
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>Calibration Compliance</h1>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Real-time equipment calibration monitoring per OEM frequency</p>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+              Overview of all equipment. Business Owners register and manage their own equipment.
+            </p>
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-            {checkMsg && <span style={{ fontSize: '12px', color: '#22c55e' }}>{checkMsg}</span>}
-            {addMsg && <span style={{ fontSize: '12px', color: '#22c55e' }}>{addMsg}</span>}
             <button
-              onClick={() => { setShowAddForm(!showAddForm); setAddMsg(''); }}
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer' }}
-            >
-              <Plus size={14} /> Add Equipment
-            </button>
-            <button
-              onClick={runCheck}
+              onClick={() => runCheck(false)}
               disabled={checkRunning}
               style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #4ab0de, #8b5cf6)', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
             >
-              <RefreshCw size={14} className={checkRunning ? 'animate-spin' : ''} />
-              {checkRunning ? 'Running Check…' : 'Run Calibration Check'}
+              <RefreshCw size={14} />
+              {checkRunning ? 'Running…' : 'Run Calibration Check'}
+            </button>
+            <button
+              onClick={() => runCheck(true)}
+              disabled={checkRunning}
+              title="Force-generate invoices for ALL equipment with vendor & price set, regardless of deadline"
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', borderRadius: '8px', border: '1px solid rgba(139,92,246,0.4)', background: 'rgba(139,92,246,0.08)', color: '#8b5cf6', fontSize: '13px', cursor: 'pointer' }}
+            >
+              <Activity size={14} />
+              Test: Force Invoices
             </button>
           </div>
         </div>
 
-        {/* Add Equipment Form */}
-        {showAddForm && (
-          <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
-            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '14px' }}>Register New Equipment</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '12px' }}>
-              <input placeholder="Equipment name *" value={addForm.name} onChange={e => setAddForm(p => ({...p, name: e.target.value}))} style={inputStyle} />
-              <input placeholder="Location *" value={addForm.location} onChange={e => setAddForm(p => ({...p, location: e.target.value}))} style={inputStyle} />
-              <input placeholder="Department *" value={addForm.department} onChange={e => setAddForm(p => ({...p, department: e.target.value}))} style={inputStyle} />
-              <input placeholder="Category (e.g. Pressure, Temperature) *" value={addForm.category} onChange={e => setAddForm(p => ({...p, category: e.target.value}))} style={inputStyle} />
-              <select value={addForm.calibrationFrequencyDays} onChange={e => setAddForm(p => ({...p, calibrationFrequencyDays: e.target.value}))} style={inputStyle}>
-                {FREQ_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-              <select value={addForm.responsibleUserId} onChange={e => setAddForm(p => ({...p, responsibleUserId: e.target.value}))} style={inputStyle}>
-                <option value="">Responsible User (Business Owner)</option>
-                {boUsers.map(u => <option key={u.id} value={u.id}>{u.name} — {u.department}</option>)}
-              </select>
-              <input placeholder="OEM Standard (e.g. ISO 9001)" value={addForm.oemStandard} onChange={e => setAddForm(p => ({...p, oemStandard: e.target.value}))} style={inputStyle} />
-              <input placeholder="Manufacturer" value={addForm.manufacturer} onChange={e => setAddForm(p => ({...p, manufacturer: e.target.value}))} style={inputStyle} />
-              <input placeholder="Serial number" value={addForm.serialNumber} onChange={e => setAddForm(p => ({...p, serialNumber: e.target.value}))} style={inputStyle} />
+        {/* Run-check result banner */}
+        {checkMsg && (
+          <div style={{ background: 'rgba(34,197,94,0.06)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: '10px', padding: '12px 16px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: '13px', color: '#22c55e', fontWeight: 600 }}>{checkMsg}</span>
+              {checkInvoices.length > 0 && (
+                <button onClick={() => setShowCheckDetail(v => !v)} style={{ fontSize: '11px', color: '#4ab0de', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>
+                  {showCheckDetail ? 'Hide details' : `Show ${checkInvoices.length} invoice(s)`}
+                </button>
+              )}
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button onClick={handleAddEquipment} disabled={addLoading} style={{ padding: '8px 18px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #4ab0de, #8b5cf6)', color: '#fff', fontSize: '13px', cursor: 'pointer' }}>
-                {addLoading ? 'Saving…' : 'Register Equipment'}
-              </button>
-              <button onClick={() => setShowAddForm(false)} style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-muted)', fontSize: '13px', cursor: 'pointer' }}>
-                Cancel
-              </button>
-            </div>
+            {showCheckDetail && checkInvoices.length > 0 && (
+              <div style={{ marginTop: '10px', borderTop: '1px solid rgba(34,197,94,0.15)', paddingTop: '10px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>Auto-generated Invoices</div>
+                {checkInvoices.map((inv) => (
+                  <div key={inv.invoiceNumber} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px 12px', background: 'var(--bg-secondary)', borderRadius: '8px', marginBottom: '6px', fontSize: '12px' }}>
+                    <span style={{ fontFamily: 'monospace', fontWeight: 700, color: 'var(--text-muted)' }}>{inv.invoiceNumber}</span>
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)', flex: 1 }}>{inv.equipmentName} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>({inv.equipmentCode})</span></span>
+                    {inv.dueDate && <span style={{ color: 'var(--text-muted)' }}>Due: {inv.dueDate}</span>}
+                    <span style={{ fontWeight: 700, color: '#22c55e' }}>AED {inv.amount.toLocaleString()}</span>
+                    <span style={{ fontSize: '9px', fontWeight: 700, padding: '1px 6px', borderRadius: '8px', background: 'rgba(139,92,246,0.12)', color: '#8b5cf6' }}>SYSTEM</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {/* Stats */}
         {stats && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '14px', marginBottom: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '12px', marginBottom: '24px' }}>
             {[
-              { label: 'Total Equipment', value: stats.total,          color: '#4ab0de', icon: Wrench },
-              { label: 'Overdue',          value: stats.overdue,        color: '#ef4444', icon: AlertTriangle },
-              { label: 'Due This Week',    value: stats.dueSoon,        color: '#eab308', icon: Clock },
-              { label: 'Compliant',        value: stats.compliant,      color: '#22c55e', icon: CheckCircle },
-              { label: 'Open Alerts',      value: stats.openAlerts,     color: '#f97316', icon: AlertTriangle },
+              { label: 'Total',         value: stats.total,          color: '#4ab0de', icon: Wrench        },
+              { label: 'Overdue',        value: stats.overdue,        color: '#ef4444', icon: AlertTriangle },
+              { label: 'Due This Week',  value: stats.dueSoon,        color: '#eab308', icon: Clock         },
+              { label: 'Compliant',      value: stats.compliant,      color: '#22c55e', icon: CheckCircle   },
+              { label: 'Open Alerts',    value: stats.openAlerts,     color: '#f97316', icon: AlertTriangle },
+              { label: 'Non-Temporal',   value: stats.nonTemporal,    color: '#8b5cf6', icon: Activity      },
             ].map(({ label, value, color, icon: Icon }) => (
-              <div key={label} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '16px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '38px', height: '38px', borderRadius: '9px', background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon size={18} color={color} />
+              <div key={label} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Icon size={16} color={color} />
                 </div>
                 <div>
-                  <div style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)' }}>{value}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{label}</div>
+                  <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>{value}</div>
+                  <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>{label}</div>
                 </div>
               </div>
             ))}
@@ -237,13 +207,12 @@ export default function CalibrationPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '20px', alignItems: 'start' }}>
           {/* Equipment Table */}
           <div>
-            {/* Filters */}
             <div style={{ display: 'flex', gap: '10px', marginBottom: '14px', flexWrap: 'wrap' }}>
-              <select value={filterDept} onChange={e => setFilterDept(e.target.value)} style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer' }}>
+              <select value={filterDept} onChange={e => setFilterDept(e.target.value)} style={selectStyle}>
                 <option value="">All Departments</option>
                 {departments.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
-              <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer' }}>
+              <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} style={selectStyle}>
                 <option value="">All Statuses</option>
                 {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
@@ -260,12 +229,13 @@ export default function CalibrationPage() {
               ) : equipment.length === 0 ? (
                 <div style={{ padding: '50px', textAlign: 'center' }}>
                   <Wrench size={36} color="var(--text-muted)" style={{ margin: '0 auto 12px', display: 'block' }} />
-                  <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>No equipment registered. Click "Add Equipment" to get started.</div>
+                  <div style={{ fontSize: '14px', color: 'var(--text-muted)' }}>No equipment registered yet.</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '6px' }}>Business Owners register equipment from their Calibration Duties page.</div>
                 </div>
               ) : (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr 110px 120px 100px 130px 36px', padding: '8px 18px', fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid var(--border-color)' }}>
-                    <span>Code</span><span>Equipment</span><span>Status</span><span>Next Due</span><span>Frequency</span><span>Responsible</span><span />
+                  <div style={{ display: 'grid', gridTemplateColumns: '90px 1fr 110px 120px 110px 110px 36px', padding: '8px 18px', fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', borderBottom: '1px solid var(--border-color)' }}>
+                    <span>Code</span><span>Equipment</span><span>Status</span><span>Next Due</span><span>Freq / Type</span><span>Responsible</span><span />
                   </div>
                   {equipment.map((e) => {
                     const cfg = STATUS_CONFIG[e.calibrationStatus] || STATUS_CONFIG.NOT_REQUIRED;
@@ -273,7 +243,7 @@ export default function CalibrationPage() {
                     return (
                       <Link key={e.id} href={`/plant/calibration/${e.equipmentCode}`} style={{ textDecoration: 'none' }}>
                         <div
-                          style={{ display: 'grid', gridTemplateColumns: '90px 1fr 110px 120px 100px 130px 36px', padding: '13px 18px', borderBottom: '1px solid var(--border-color)', alignItems: 'center', cursor: 'pointer' }}
+                          style={{ display: 'grid', gridTemplateColumns: '90px 1fr 110px 120px 110px 110px 36px', padding: '13px 18px', borderBottom: '1px solid var(--border-color)', alignItems: 'center', cursor: 'pointer' }}
                           onMouseEnter={ev => (ev.currentTarget.style.background = 'rgba(74,176,222,0.04)')}
                           onMouseLeave={ev => (ev.currentTarget.style.background = 'transparent')}
                         >
@@ -281,13 +251,19 @@ export default function CalibrationPage() {
                           <div>
                             <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '1px' }}>{e.name}</div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{e.location} · {e.category}</div>
+                            {e.vendor && <div style={{ fontSize: '10px', color: '#4ab0de', marginTop: '1px' }}>🏢 {e.vendor.name}</div>}
+                            {e.recalibrationPrice != null && (
+                              <div style={{ fontSize: '10px', color: '#22c55e', marginTop: '1px' }}>AED {e.recalibrationPrice.toLocaleString()}</div>
+                            )}
                           </div>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 9px', borderRadius: '12px', fontSize: '11px', fontWeight: 600, background: cfg.bg, color: cfg.color }}>
                             <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: cfg.color, display: 'inline-block' }} />
                             {cfg.label}
                           </span>
                           <div>
-                            {e.nextCalibrationDueDate ? (
+                            {e.isNonTemporal ? (
+                              <span style={{ fontSize: '11px', color: '#8b5cf6', fontStyle: 'italic' }}>On-demand</span>
+                            ) : e.nextCalibrationDueDate ? (
                               <>
                                 <div style={{ fontSize: '12px', color: 'var(--text-primary)' }}>{new Date(e.nextCalibrationDueDate).toLocaleDateString()}</div>
                                 {dl && <div style={{ fontSize: '10px', color: cfg.color, fontWeight: 600 }}>{dl}</div>}
@@ -297,9 +273,9 @@ export default function CalibrationPage() {
                             )}
                           </div>
                           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            {e.calibrationFrequencyDays === 30  ? '30d'  :
-                             e.calibrationFrequencyDays === 90  ? '90d'  :
-                             e.calibrationFrequencyDays === 180 ? '180d' : `${e.calibrationFrequencyDays}d`}
+                            {e.isNonTemporal
+                              ? (e.cyclesBeforeCalibration ? `${e.cyclesBeforeCalibration} cycles` : 'Condition-based')
+                              : e.calibrationFrequencyDays ? `${e.calibrationFrequencyDays}d` : '—'}
                           </span>
                           <span style={{ fontSize: '11px', color: e.responsibleUser ? 'var(--text-primary)' : 'var(--text-muted)', fontStyle: e.responsibleUser ? 'normal' : 'italic' }}>
                             {e.responsibleUser?.name || 'Unassigned'}
@@ -357,8 +333,7 @@ export default function CalibrationPage() {
   );
 }
 
-const inputStyle: React.CSSProperties = {
-  padding: '8px 12px', borderRadius: '7px', border: '1px solid var(--border-color)',
-  background: 'var(--bg-primary)', color: 'var(--text-primary)', fontSize: '13px',
-  outline: 'none', width: '100%',
+const selectStyle: React.CSSProperties = {
+  padding: '7px 12px', borderRadius: '8px', border: '1px solid var(--border-color)',
+  background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '12px', cursor: 'pointer',
 };

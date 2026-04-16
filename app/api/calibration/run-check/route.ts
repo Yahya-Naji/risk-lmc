@@ -1,20 +1,31 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
 // POST /api/calibration/run-check
-// Scans all active equipment and creates/refreshes calibration alerts
-export async function POST() {
+// Scans all active temporal equipment, creates/refreshes calibration alerts,
+// and auto-generates invoices for equipment with a vendor + price when due.
+//
+// Query params:
+//   ?force=true  — generate invoices for ALL equipment with vendor+price set,
+//                  regardless of how far the deadline is (for testing)
+export async function POST(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const force = searchParams.get("force") === "true";
+
   const now      = new Date();
   const in7Days  = new Date(now); in7Days.setDate(now.getDate() + 7);
+  const in30Days = new Date(now); in30Days.setDate(now.getDate() + 30);
 
   const allEquip = await prisma.equipment.findMany({
-    where: { isActive: true, calibrationRequired: true },
+    where: { isActive: true, calibrationRequired: true, isNonTemporal: false },
   });
 
-  let created = 0;
+  let alertsCreated   = 0;
+  let invoicesCreated = 0;
+  const invoiceDetails: { invoiceNumber: string; equipmentName: string; equipmentCode: string; amount: number; dueDate: string | null }[] = [];
 
   for (const equip of allEquip) {
-    // Compute status
+    // ── 1. Determine alert type ──────────────────────────────────────────────
     let alertType: "OVERDUE" | "UPCOMING_DUE" | "CERTIFICATE_MISSING" | null = null;
     let severity:  "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" = "MEDIUM";
     let message = "";
@@ -25,7 +36,7 @@ export async function POST() {
       severity  = "HIGH";
       message   = `${equip.name} (${equip.equipmentCode}) has never been calibrated. Initial calibration required.`;
     } else if (equip.nextCalibrationDueDate && new Date(equip.nextCalibrationDueDate) < now) {
-      const diff = Math.ceil((now.getTime() - new Date(equip.nextCalibrationDueDate).getTime()) / (1000 * 60 * 60 * 24));
+      const diff  = Math.ceil((now.getTime() - new Date(equip.nextCalibrationDueDate).getTime()) / (1000 * 60 * 60 * 24));
       daysOverdue = diff;
       alertType   = "OVERDUE";
       severity    = diff > 30 ? "CRITICAL" : diff > 14 ? "HIGH" : "MEDIUM";
@@ -39,37 +50,123 @@ export async function POST() {
                   `(${new Date(equip.nextCalibrationDueDate).toDateString()}).`;
     }
 
-    if (!alertType) continue;
-
-    // Check if an unresolved alert of this type already exists
-    const existing = await prisma.calibrationAlert.findFirst({
-      where: { equipmentId: equip.id, alertType, status: { in: ["OPEN", "UNDER_REVIEW"] } },
-    });
-    if (existing) continue;
-
-    const lastAlert = await prisma.calibrationAlert.findFirst({
-      where: { alertId: { startsWith: "CALRT-" } },
-      orderBy: { alertId: "desc" },
-    });
-    let alertNum = 1;
-    if (lastAlert) {
-      const m = lastAlert.alertId.match(/CALRT-(\d+)/);
-      if (m) alertNum = parseInt(m[1]) + 1;
+    if (alertType) {
+      const existing = await prisma.calibrationAlert.findFirst({
+        where: { equipmentId: equip.id, alertType, status: { in: ["OPEN", "UNDER_REVIEW"] } },
+      });
+      if (!existing) {
+        const lastAlert = await prisma.calibrationAlert.findFirst({
+          where: { alertId: { startsWith: "CALRT-" } },
+          orderBy: { alertId: "desc" },
+        });
+        let alertNum = 1;
+        if (lastAlert) {
+          const m = lastAlert.alertId.match(/CALRT-(\d+)/);
+          if (m) alertNum = parseInt(m[1]) + 1;
+        }
+        await prisma.calibrationAlert.create({
+          data: {
+            alertId:     `CALRT-${String(alertNum).padStart(3, "0")}`,
+            equipmentId: equip.id,
+            alertType,
+            severity,
+            message,
+            daysOverdue,
+            assignedToId: equip.responsibleUserId || null,
+          },
+        });
+        alertsCreated++;
+      }
     }
 
-    await prisma.calibrationAlert.create({
-      data: {
-        alertId:     `CALRT-${String(alertNum).padStart(3, "0")}`,
-        equipmentId: equip.id,
-        alertType,
-        severity,
-        message,
-        daysOverdue,
-        assignedToId: equip.responsibleUserId || null,
-      },
-    });
-    created++;
+    // ── 2. Auto-generate invoice ─────────────────────────────────────────────
+    // Conditions:
+    //   - has vendor and price set
+    //   - force=true: generate regardless of deadline
+    //   - force=false: only when nextCalibrationDueDate <= 30 days away (or overdue)
+    if (
+      equip.vendorId &&
+      equip.recalibrationPrice != null &&
+      equip.recalibrationPrice > 0
+    ) {
+      const isDueOrApproaching =
+        force ||
+        (equip.nextCalibrationDueDate && new Date(equip.nextCalibrationDueDate) <= in30Days);
+
+      if (isDueOrApproaching) {
+        // Prevent duplicate invoice for same equipment + same due date
+        const dueDateStr = equip.nextCalibrationDueDate
+          ? new Date(equip.nextCalibrationDueDate).toDateString()
+          : "no due date";
+
+        const existingInvoice = await prisma.invoiceRecord.findFirst({
+          where: {
+            calibrationEquipmentId: equip.id,
+            isAutoGenerated: true,
+            status: { in: ["POSTED", "PAID"] },
+          },
+          orderBy: { postedAt: "desc" },
+        });
+
+        const isDuplicate =
+          !force &&
+          existingInvoice &&
+          existingInvoice.note?.includes(dueDateStr);
+
+        if (!isDuplicate) {
+          const lastInvoice = await prisma.invoiceRecord.findFirst({
+            where: { invoiceNumber: { startsWith: "INV-" } },
+            orderBy: { invoiceNumber: "desc" },
+          });
+          let nextNum = 1;
+          if (lastInvoice) {
+            const match = lastInvoice.invoiceNumber.match(/INV-(\d+)/);
+            if (match) nextNum = parseInt(match[1]) + 1;
+          }
+          const invoiceNumber = `INV-${String(nextNum).padStart(4, "0")}`;
+
+          const isOverdue =
+            equip.nextCalibrationDueDate && new Date(equip.nextCalibrationDueDate) < now;
+
+          const note = force
+            ? `[Test] Auto-generated invoice for calibration of ${equip.name} (${equip.equipmentCode})${equip.nextCalibrationDueDate ? `. Due date: ${dueDateStr}` : ""}.`
+            : isOverdue
+              ? `Auto-generated invoice for overdue calibration of ${equip.name} (${equip.equipmentCode}). Due date was ${dueDateStr}.`
+              : `Auto-generated invoice for upcoming calibration of ${equip.name} (${equip.equipmentCode}). Due date: ${dueDateStr}.`;
+
+          await prisma.invoiceRecord.create({
+            data: {
+              invoiceNumber,
+              amount:                 equip.recalibrationPrice,
+              currency:               "AED",
+              vendorId:               equip.vendorId,
+              postedById:             null,
+              note,
+              isAutoGenerated:        true,
+              calibrationEquipmentId: equip.id,
+            },
+          });
+
+          invoiceDetails.push({
+            invoiceNumber,
+            equipmentName: equip.name,
+            equipmentCode: equip.equipmentCode,
+            amount:        equip.recalibrationPrice,
+            dueDate:       equip.nextCalibrationDueDate
+              ? new Date(equip.nextCalibrationDueDate).toLocaleDateString()
+              : null,
+          });
+          invoicesCreated++;
+        }
+      }
+    }
   }
 
-  return NextResponse.json({ message: `Calibration check complete. ${created} new alert(s) created.`, created });
+  return NextResponse.json({
+    message:         `Calibration check complete. ${alertsCreated} new alert(s) created. ${invoicesCreated} invoice(s) auto-generated.`,
+    alertsCreated,
+    invoicesCreated,
+    invoiceDetails,
+    force,
+  });
 }

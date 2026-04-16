@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 
-function calcStatus(nextCalibrationDueDate: Date | null, calibrationRequired: boolean) {
-  if (!calibrationRequired) return "NOT_REQUIRED";
-  if (!nextCalibrationDueDate) return "NEVER_CALIBRATED";
+function calcStatus(equip: { isNonTemporal: boolean; nextCalibrationDueDate: Date | null; calibrationRequired: boolean }) {
+  if (equip.isNonTemporal) return "NON_TEMPORAL";
+  if (!equip.calibrationRequired) return "NOT_REQUIRED";
+  if (!equip.nextCalibrationDueDate) return "NEVER_CALIBRATED";
   const now = new Date();
-  const due = new Date(nextCalibrationDueDate);
+  const due = new Date(equip.nextCalibrationDueDate);
   const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
   if (diffDays < 0)  return "OVERDUE";
   if (diffDays <= 7) return "DUE_SOON";
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
   const equipment = await prisma.equipment.findMany({
     where: { responsibleUserId: userId, isActive: true },
     include: {
+      vendor: { select: { id: true, vendorCode: true, name: true } },
       calibrationAlerts: {
         where: { status: { in: ["OPEN", "UNDER_REVIEW"] } },
         orderBy: { severity: "desc" },
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
 
   const enriched = equipment.map((e) => ({
     ...e,
-    calibrationStatus: calcStatus(e.nextCalibrationDueDate, e.calibrationRequired),
+    calibrationStatus: calcStatus(e),
   }));
 
   const total          = enriched.length;
@@ -45,6 +47,7 @@ export async function GET(req: NextRequest) {
   const dueSoon        = enriched.filter((e) => e.calibrationStatus === "DUE_SOON").length;
   const compliant      = enriched.filter((e) => e.calibrationStatus === "COMPLIANT").length;
   const neverCalibrated = enriched.filter((e) => e.calibrationStatus === "NEVER_CALIBRATED").length;
+  const nonTemporal    = enriched.filter((e) => e.calibrationStatus === "NON_TEMPORAL").length;
   const openAlerts     = enriched.reduce((sum, e) => sum + e.calibrationAlerts.length, 0);
 
   // Also return calibration alerts directly assigned to this user
@@ -60,6 +63,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     equipment: enriched,
     assignedAlerts,
-    stats: { total, overdue, dueSoon, compliant, neverCalibrated, openAlerts },
+    stats: { total, overdue, dueSoon, compliant, neverCalibrated, nonTemporal, openAlerts },
   });
 }
