@@ -24,6 +24,7 @@ import {
   Building2,
   ShieldAlert,
   GitBranch,
+  Activity,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '@/components/ThemeProvider';
@@ -142,6 +143,7 @@ export default function Sidebar({ role }: SidebarProps) {
       {
         title: 'COMPLIANCE',
         items: [
+          { icon: Activity, label: 'Continuous Monitoring', href: '/risk-manager/continuous-monitoring' },
           { icon: AlertTriangle, label: 'Approval Monitoring', href: '/risk-manager/monitoring' },
           { icon: ShieldAlert, label: 'Vendor Monitoring', href: '/risk-manager/vendor-monitoring' },
           { icon: Wrench, label: 'Calibration', href: '/plant/calibration' },
