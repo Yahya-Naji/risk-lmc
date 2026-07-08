@@ -64,7 +64,7 @@ export default function FloatingChat() {
     if (p.includes('/executive/dashboard')) return 'User is an Executive Board member viewing the strategic risk dashboard — cross-filtering risks, viewing heat maps, entity exposure, and board-level KRIs.';
     if (p.includes('/executive')) return 'User is an Executive Board member focused on strategic risk oversight and board-level reporting.';
     if (p.includes('/admin')) return 'User is a System Administrator managing users, workflows, bulk imports, form builder, and data repositories.';
-    return 'User is on the RiskAI platform. RiskAI is an enterprise risk management platform for Lucky Motor Corporation / Bloom Holding (UAE). It covers risk identification, validation, control assignment, task management, and board reporting.';
+    return 'User is on the RiskAI platform. RiskAI is an enterprise risk management platform for Al Wathba Motors, the automotive assembly and manufacturing operation of the Lucky Motor Corporation (LMC) group (UAE). It covers risk identification, validation, control assignment, task management, and board reporting for a vehicle production plant.';
   };
 
   // ── Chat functions ──

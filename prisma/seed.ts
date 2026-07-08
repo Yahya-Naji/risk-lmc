@@ -36,43 +36,43 @@ async function main() {
   const sarah = await prisma.user.create({ data: {
     name: "Sarah Al-Hammadi", email: "sarah.lee@bloomholding.com",
     role: "BUSINESS_OWNER", department: "Assembly & Production",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "SA",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "SA",
   }});
 
   const fatima = await prisma.user.create({ data: {
     name: "Fatima Hassan", email: "fatima.hassan@bloomholding.com",
     role: "BUSINESS_OWNER", department: "Quality Control & Inspection",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "FH",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "FH",
   }});
 
   const youssef = await prisma.user.create({ data: {
     name: "Youssef Al-Zaabi", email: "youssef.alzaabi@bloomholding.com",
     role: "BUSINESS_OWNER", department: "Maintenance & Engineering",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "YZ",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "YZ",
   }});
 
   const ahmed = await prisma.user.create({ data: {
     name: "Ahmed Al-Rashid", email: "ahmed.rashid@bloomholding.com",
     role: "RISK_MANAGER", department: "Risk Management",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "AR",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "AR",
   }});
 
   const khalid = await prisma.user.create({ data: {
     name: "Khalid Al-Mansoori", email: "khalid.mansoori@bloomholding.com",
     role: "CHIEF_RISK_MANAGER", department: "Enterprise Risk Management",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "KM",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "KM",
   }});
 
   const hasan = await prisma.user.create({ data: {
     name: "Hasan Tariq Qazi", email: "hasan.qazi@bloomholding.com",
     role: "EXECUTIVE", department: "Executive Board",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "HQ",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "HQ",
   }});
 
   const omar = await prisma.user.create({ data: {
     name: "Omar Khalil", email: "omar.khalil@bloomholding.com",
     role: "ADMIN", department: "Corporate Governance",
-    company: "Al Wathba Motors — Bloom Holding", group: "Lucky Motor Corporation", avatar: "OK",
+    company: "Al Wathba Motors", group: "Lucky Motor Corporation", avatar: "OK",
   }});
 
   // ── Vendors ──────────────────────────────────────────────────────────────
@@ -1017,7 +1017,7 @@ async function main() {
   }});
 
   // ── Summary ──────────────────────────────────────────────────────────────
-  console.log("\n✅ Seed completed — Al Wathba Motors (Bloom Holding) automotive dataset");
+  console.log("\n✅ Seed completed — Al Wathba Motors (Lucky Motor Corporation) automotive dataset");
   console.log("   Users:              7  (Sarah, Fatima, Youssef, Ahmed, Khalid, Hasan, Omar)");
   console.log("   Vendors:            4  (ECS, Gulf Metrology, Al Ghaith, AutoTech)");
   console.log("   Equipment:         10  (torque, CMM, paint gauge, engine dyno, wheel aligner, hydraulic rig, weld probe, oven calibrator, laser tracker, brake dyno)");

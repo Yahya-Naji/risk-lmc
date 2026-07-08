@@ -97,7 +97,7 @@ export default function UsersPage() {
     email: '',
     role: 'BUSINESS_OWNER',
     department: '',
-    company: 'Bloom Holding',
+    company: 'Al Wathba Motors',
     group: 'Lucky Motor Corporation',
   });
 
@@ -181,7 +181,7 @@ export default function UsersPage() {
       if (res.ok) {
         showToastMsg(`User ${formData.name} created successfully`);
         setShowModal(false);
-        setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Bloom Holding', group: 'Lucky Motor Corporation' });
+        setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Al Wathba Motors', group: 'Lucky Motor Corporation' });
         fetchUsers();
       } else {
         const err = await res.json();
@@ -262,7 +262,7 @@ export default function UsersPage() {
 
   const openCreateModal = () => {
     setEditingUser(null);
-    setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Bloom Holding', group: 'Lucky Motor Corporation' });
+    setFormData({ name: '', email: '', role: 'BUSINESS_OWNER', department: '', company: 'Al Wathba Motors', group: 'Lucky Motor Corporation' });
     setShowModal(true);
   };
 

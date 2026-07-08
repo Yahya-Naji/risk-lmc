@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     .map((r) => `${r.riskId}: "${r.title}" [${r.category}] ${r.department} | Score: ${r.inherentScore} (${r.riskLevel}) | Status: ${r.status} | Controls: ${r._count.controls} | Owner: ${r.reportedBy?.name || "Unassigned"}`)
     .join("\n");
 
-  const systemPrompt = `You are **RiskAI Assistant**, the AI-powered risk management advisor for Ahmed Al-Rashid, Risk Manager at Bloom Holding (Lucky Motor Corporation).
+  const systemPrompt = `You are **RiskAI Assistant**, the AI-powered risk management advisor for Ahmed Al-Rashid, Risk Manager at Al Wathba Motors, the automotive plant of the Lucky Motor Corporation (LMC) group.
 
 ## Your Role
 You have FULL ACCESS to the live risk management platform data. Help the Risk Manager:
